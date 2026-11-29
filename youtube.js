@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-YouTube על ידי tools/sync_youtube.py – לא לערוך ידנית. */
 window.YT_SYNC = {
- "updated": "2026-11-28T11:51Z",
+ "updated": "2026-11-29T02:01Z",
  "playlists": {
   "PLP3rzyCjo-mU3Vxopw3iN4Bzuh2Jdv55d": [
    {
@@ -346,7 +346,7 @@ window.YT_SYNC = {
   },
   {
    "id": "G4ZznuSo6DM",
-   "title": "Lab 7 - Antennas Laboratory 130833",
+   "title": "Lab 7- Antennas Laboratory 130833",
    "dur": "42:26"
   },
   {
