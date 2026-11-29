@@ -694,8 +694,8 @@ python ${esc(l.file)} --pluto    # ADALM-Pluto (TX→RX cable + 30 dB attenuator
       <h3>${esc(tr(g, "title"))}</h3><div class="muted">${esc(tr(g, "summary"))}</div></a>`;
   };
   // a guide's background slides (PDF), shown as a card right after the guide
-  const slidesCard = (g) => !g.slides ? "" : `<a class="card guide-card slides-card" href="${g.dir}/${g.slides.file}" target="_blank" rel="noopener">
-      <img loading="lazy" src="${g.dir}/${g.slides.cover}" alt="">
+  const slidesCard = (g) => !g.slides ? "" : `<a class="card guide-card slides-card" href="${g.dir}/${tr(g.slides, "file")}" target="_blank" rel="noopener">
+      <img loading="lazy" src="${g.dir}/${tr(g.slides, "cover")}" alt="">
       <div class="code">${EN ? "Slides" : "מצגת"} · ${g.slides.count} ${EN ? "slides · PDF" : "שקפים · PDF"}</div>
       <h3>${EN ? "Background slides" : "מצגת רקע"}: ${esc(tr(g, "title"))}</h3><div class="muted">${esc(tr(g.slides, "note"))}</div></a>`;
   const figHtml = (g, f, cap = "") => f ? `<figure class="fig${f.endsWith(".svg") ? " diagram" : ""}"><a href="${g.dir}/${f}" target="_blank" rel="noopener"><img loading="lazy" src="${g.dir}/${f}" alt="${esc(cap)}"></a>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>` : "";
@@ -753,7 +753,8 @@ python ${esc(l.file)} --pluto    # ADALM-Pluto (TX→RX cable + 30 dB attenuator
         <h1>${esc(tr(g, "title"))}</h1>
         <p class="muted">${esc(tr(g, "summary"))}</p>
         <div class="guide-meta">${c ? `<span>${gt.course} ${esc(c.code)}</span>` : ""}<span>${gt.minutes}: ${esc(tr(g, "time"))}</span>
-          ${g.slides ? `<a class="btn small" href="${g.dir}/${g.slides.file}" target="_blank" rel="noopener">${EN ? "Background slides (PDF)" : "מצגת רקע (PDF)"}</a>` : ""}
+          ${g.slides ? `<a class="btn small" href="${g.dir}/${tr(g.slides, "file")}" target="_blank" rel="noopener">${EN ? "Background slides (PDF)" : "מצגת רקע (PDF)"}</a>` : ""}
+          ${g.pdf ? `<a class="btn small" href="${g.dir}/${tr(g.pdf, "file")}" target="_blank" rel="noopener">${EN ? "Printable guide (PDF)" : "התדריך להדפסה (PDF)"}</a>` : ""}
           <span class="progress"><span class="bar"><i data-o="bar"></i></span><span data-o="prog">${gt.progress(0, total)}</span> <button type="button" class="link" data-reset>${gt.reset}</button></span></div>
       </div>
       <div class="wrap guide" data-guide="${g.id}" data-total="${total}">

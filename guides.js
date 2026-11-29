@@ -379,6 +379,360 @@ $$\hat m(t) = \tfrac12 m(t)\cos(2\pi\Delta f\, t)$$
     ],
   },
   {
+    id: "vco",
+    course: "comm-lab",
+    dir: "labs/vco",
+    slides: { file: "VCO_slides_he.pdf", file_en: "VCO_slides_en.pdf", cover: "VCO_slides_cover_he.jpg", cover_en: "VCO_slides_cover_en.jpg", count: 15,
+      note: "15 שקפים: מה זה VCO, מה-datasheet לתיאוריה, הקשר ל-FM, Simulink, תכנון הסריקה, איך מודדים בכל חלק, וניחות.",
+      note_en: "15 slides: what a VCO is, from the datasheet to the theory, the link to FM, Simulink, planning the sweep, how to measure in each part, and attenuation." },
+    pdf: { file: "VCO_guide_he.pdf", file_en: "VCO_guide_en.pdf" },
+    title: "ניסוי VCO – מתנד מבוקר מתח",
+    title_en: "VCO lab – the voltage-controlled oscillator",
+    summary: "לוקחים VCO מהקופסה, מחשבים לו ⁦f₀⁩ ו-⁦K_v⁩ מה-datasheet, מסמלצים ב-MATLAB וב-Simulink, ומודדים את התדר כפונקציה של המתח בנתח הספקטרום. אחר כך מנסים לראות את אותו אות בסקופ – ומבינים למה זה לא פשוט. בסוף: כבל BNC מול SMA.",
+    summary_en: "Take a VCO from the box, compute its f₀ and K_v from the datasheet, simulate it in MATLAB and Simulink, and measure frequency versus voltage on the spectrum analyzer. Then try to see the same signal on the scope – and understand why that is not simple. Finally: a BNC cable versus SMA.",
+    time: "3 שעות", time_en: "3 hours",
+    tags: ["vco", "fm", "scope", "spectrum"],
+    goals: [
+      "להבין איך VCO עובד: התדר נקבע על ידי מתח, \\(f = f_0 + K_v V_{tune}\\).",
+      "לחשב \\(f_0\\) ו-\\(K_v\\) מה-datasheet של ה-VCO שלכם, ולבנות מהם גרף תיאורטי וסימולציה.",
+      "למדוד את התדר כפונקציה של המתח ולהשוות לתיאוריה.",
+      "לראות את אותו אות במישור התדר ובמישור הזמן – ולהסביר את ההבדל בין מה שכל מכשיר מראה.",
+      "למדוד את ההבדל בין כבל BNC לכבל SMA בתדרים גבוהים.",
+    ],
+    goals_en: [
+      "Understand how a VCO works: the frequency is set by a voltage, \\(f = f_0 + K_v V_{tune}\\).",
+      "Compute \\(f_0\\) and \\(K_v\\) from YOUR VCO's datasheet, and build a theoretical graph and a simulation from them.",
+      "Measure frequency versus voltage and compare with the theory.",
+      "See the same signal in the frequency domain and in the time domain – and explain the difference between what each instrument shows.",
+      "Measure the difference between a BNC and an SMA cable at high frequencies.",
+    ],
+    equipment: ["VCO מהקופסה (Mini-Circuits ZX95 או דומה)", "ספק כוח DC עם 2 ערוצים (CH1 ל-Vcc, ‏CH2 ל-Vtune)", "נתח ספקטרום Keysight N9320", "אוסילוסקופ", "מולטימטר", "כבלי BNC, כבל SMA ומתאמי SMA↔BNC", "מחשב עם MATLAB ו-Simulink"],
+    equipment_en: ["A VCO from the box (Mini-Circuits ZX95 or similar)", "Dual-channel DC power supply (CH1 for Vcc, CH2 for Vtune)", "Keysight N9320 spectrum analyzer", "Oscilloscope", "Multimeter", "BNC cables, an SMA cable and SMA↔BNC adapters", "Computer with MATLAB and Simulink"],
+    prepNote: "כל זוג לוקח VCO אחר מהקופסה – ולכן לכל זוג תיאוריה משלו. את ה-datasheet מוצאים לפי הדגם שעל המדבקה: <code dir='ltr'>minicircuits.com/pdfs/&lt;model&gt;.pdf</code>. הדוגמה בכל המדריך היא ZX95-550A+.",
+    prepNote_en: "Every pair takes a different VCO from the box – so every pair has its own theory. Find the datasheet by the model on the label: <code>minicircuits.com/pdfs/&lt;model&gt;.pdf</code>. The example throughout this guide is the ZX95-550A+.",
+
+    theory: [
+      {
+        h: "מה זה VCO", h_en: "What a VCO is",
+        fig: "vco_photo.jpg",
+        body: String.raw`<p><b>VCO</b> (Voltage Controlled Oscillator) הוא מתנד שתדר המוצא שלו נקבע על ידי מתח. יש לו שלוש כניסות DC ויציאה אחת:</p>
+<ul><li><b>Vcc</b> – מתח הזנה קבוע (בדרך כלל ⁦5 V⁩ או ⁦12 V⁩, לפי ה-datasheet).</li>
+<li><b>Vtune</b> – מתח הבקרה. משנים אותו – והתדר משתנה.</li>
+<li><b>GND</b> – אדמה משותפת.</li>
+<li><b>RF OUT</b> – אות סינוסי בתדר \(f_{out}\), לעומס של ⁦50 Ω⁩.</li></ul>
+<p>בקירוב ליניארי:</p>
+$$f_{out} = f_0 + K_v\,V_{tune}$$
+<p>\(f_0\) – התדר כשהמתח אפס (free-running), \(K_v\) – הרגישות ב-⁦MHz/V⁩.</p>`,
+        body_en: String.raw`<p>A <b>VCO</b> (Voltage Controlled Oscillator) is an oscillator whose output frequency is set by a voltage. It has three DC inputs and one output:</p>
+<ul><li><b>Vcc</b> – a fixed supply voltage (usually 5 V or 12 V, see the datasheet).</li>
+<li><b>Vtune</b> – the control voltage. Change it – and the frequency changes.</li>
+<li><b>GND</b> – common ground.</li>
+<li><b>RF OUT</b> – a sine wave at \(f_{out}\), into a 50 Ω load.</li></ul>
+<p>In the linear approximation:</p>
+$$f_{out} = f_0 + K_v\,V_{tune}$$
+<p>\(f_0\) – the frequency at zero volts (free-running), \(K_v\) – the sensitivity in MHz/V.</p>`,
+      },
+      {
+        h: "מה-datasheet לתיאוריה", h_en: "From the datasheet to the theory",
+        fig: "vco_fig1_characteristic.png",
+        body: String.raw`<p>ב-datasheet של Mini-Circuits יש טבלה של \(V_{tune}\) מול התדר. מתאימים לה קו ישר (בטווח שתוכלו להפעיל), ומקבלים \(f_0\) ו-\(K_v\). בדוגמה (ZX95-550A+, טווח העבודה ⁦0.5–14 V⁩):</p>
+$$f_0 \approx 516.0\ \text{MHz},\qquad K_v \approx 4.87\ \text{MHz/V}$$
+<p>למטה באיור: כמה כל נקודה ב-datasheet רחוקה מהקו הישר, ב-MHz. הסטייה מגיעה עד כ-⁦±1.5 MHz⁩ באמצע התחום ו-⁦3 MHz⁩ בקצה – כלומר האופיין קצת מעוקל, והקו הישר הוא רק קירוב. גרף כזה תבנו גם מהמדידות שלכם.</p>
+<p class="note">הקוד: סעיפים 1–2 ב-<code dir='ltr'>vco_lab.m</code>. מעתיקים את הטבלה של ה-VCO <b>שלכם</b>.</p>`,
+        body_en: String.raw`<p>A Mini-Circuits datasheet has a table of \(V_{tune}\) versus frequency. Fit a straight line to it (over the range you can apply) and you get \(f_0\) and \(K_v\). In the example (ZX95-550A+, operating range 0.5–14 V):</p>
+$$f_0 \approx 516.0\ \text{MHz},\qquad K_v \approx 4.87\ \text{MHz/V}$$
+<p>Bottom of the figure: how far each datasheet point is from the straight line, in MHz. The deviation reaches about ±1.5 MHz in the middle and 3 MHz at the end – the characteristic is slightly curved, and the straight line is only an approximation. You will build the same graph from your own measurements.</p>
+<p class="note">The code: sections 1–2 of <code>vco_lab.m</code>. Copy the table of <b>your</b> VCO.</p>`,
+      },
+      {
+        h: "מתדר לאות: למה צריך אינטגרל", h_en: "From frequency to signal: why an integral",
+        fig: "vco_simulink_model.png",
+        body: String.raw`<p>התדר הוא קצב השינוי של הפאזה. לכן, כשהתדר משתנה בזמן, הפאזה היא האינטגרל שלו:</p>
+$$\theta(t) = 2\pi\int_0^t f(\tau)\,d\tau,\qquad s(t) = A\sin\theta(t)$$
+<p>זה בדיוק המודל ב-Simulink: \(V_{tune}\) → \(K_v\) → ‏\(+f_0\) → אינטגרטור → \(\sin(2\pi u)\).</p>
+<p>ואם \(V_{tune}=m(t)\) הוא אות מידע – קיבלנו <b>אפנון FM</b>, עם \(k_f = K_v\):</p>
+$$s(t) = A\cos\!\Big(2\pi f_0 t + 2\pi K_v\!\int_0^t m(\tau)\,d\tau\Big)$$
+<p class="note">הקוד: <code dir='ltr'>vco_simulink.m</code> בונה את המודל, מריץ אותו ושומר צילום שלו לדוח.</p>`,
+        body_en: String.raw`<p>Frequency is the rate of change of phase. So when the frequency changes in time, the phase is its integral:</p>
+$$\theta(t) = 2\pi\int_0^t f(\tau)\,d\tau,\qquad s(t) = A\sin\theta(t)$$
+<p>That is exactly the Simulink model: \(V_{tune}\) → \(K_v\) → \(+f_0\) → integrator → \(\sin(2\pi u)\).</p>
+<p>And if \(V_{tune}=m(t)\) is a message – we have <b>FM</b>, with \(k_f = K_v\):</p>
+$$s(t) = A\cos\!\Big(2\pi f_0 t + 2\pi K_v\!\int_0^t m(\tau)\,d\tau\Big)$$
+<p class="note">The code: <code>vco_simulink.m</code> builds the model, runs it and saves a picture of it for the report.</p>`,
+      },
+      {
+        h: "VCO במישור הזמן ובמישור התדר", h_en: "A VCO in time and in frequency",
+        fig: "vco_fig2_time.png",
+        body: String.raw`<p>סעיף 3 ב-<code dir='ltr'>vco_lab.m</code> מעלה את \(V_{tune}\) מ-⁦0.5⁩ עד ⁦14 V⁩ במשך ⁦1 µs⁩:</p>
+<ul><li><b>במישור הזמן</b> – סינוס שהמחזור שלו מתקצר: ⁦1.94 ns⁩ בהתחלה, ⁦1.72 ns⁩ בסוף. ההבדל קטן – צריך לחפש אותו.</li>
+<li><b>במישור התדר</b> – הספקטרום "צובע" את כל הרצועה מ-\(f(0)\) עד \(f(V_{max})\).</li></ul>
+<p>במעבדה תראו את אותו אות בשני מכשירים: <b>נתח ספקטרום</b> (מישור התדר) ו<b>אוסילוסקופ</b> (מישור הזמן). לפני שמחברים – קראו מה כתוב על כל מכשיר, ובדקו את ההגדרות.</p>`,
+        body_en: String.raw`<p>Section 3 of <code>vco_lab.m</code> raises \(V_{tune}\) from 0.5 to 14 V over 1 µs:</p>
+<ul><li><b>In time</b> – a sine whose period gets shorter: 1.94 ns at the start, 1.72 ns at the end. The difference is small – you have to look for it.</li>
+<li><b>In frequency</b> – the spectrum "paints" the whole band from \(f(0)\) to \(f(V_{max})\).</li></ul>
+<p>In the lab you will see the same signal on two instruments: a <b>spectrum analyzer</b> (frequency domain) and an <b>oscilloscope</b> (time domain). Before you connect – read what is written on each instrument, and check the settings.</p>`,
+      },
+      {
+        h: "עוצמה, dBm וניחות", h_en: "Power, dBm and attenuation",
+        fig: "vco_setup_cables.svg",
+        body: String.raw`<p>נתח הספקטרום מציג הספק ב-<b>dBm</b> – דציבל ביחס ל-⁦1 mW⁩:</p>
+$$P[\text{dBm}] = 10\log_{10}\frac{P}{1\ \text{mW}},\qquad +3\ \text{dBm}\approx 2\ \text{mW},\quad 0\ \text{dBm} = 1\ \text{mW}$$
+<p>כבל מחליש את האות. ה<b>ניחות</b> הוא כמה dB הלכו בדרך, וכשמחלקים באורך – dB למטר:</p>
+$$A = P_{in}-P_{out}\ [\text{dB}],\qquad \alpha = \frac{A}{L}\ [\text{dB/m}],\qquad \frac{P_{out}}{P_{in}} = 10^{-A/10}$$
+<p>את \(P_{in}\) לא יודעים בדיוק, ולכן מודדים פעם בלי הכבל (<b>ייחוס</b>) ופעם עם הכבל, באותו תדר. הניחות גדל עם התדר, ומחבר BNC מתוכנן לתדרים נמוכים יותר מ-SMA – זה מה שתבדקו בחלק 4.</p>`,
+        body_en: String.raw`<p>The spectrum analyzer shows power in <b>dBm</b> – decibels relative to 1 mW:</p>
+$$P[\text{dBm}] = 10\log_{10}\frac{P}{1\ \text{mW}},\qquad +3\ \text{dBm}\approx 2\ \text{mW},\quad 0\ \text{dBm} = 1\ \text{mW}$$
+<p>A cable attenuates the signal. The <b>attenuation</b> is how many dB were lost on the way, and divided by the length – dB per meter:</p>
+$$A = P_{in}-P_{out}\ [\text{dB}],\qquad \alpha = \frac{A}{L}\ [\text{dB/m}],\qquad \frac{P_{out}}{P_{in}} = 10^{-A/10}$$
+<p>You do not know \(P_{in}\) exactly, so you measure once without the cable (<b>reference</b>) and once with it, at the same frequency. Attenuation grows with frequency, and a BNC connector is designed for lower frequencies than SMA – that is what you test in Part 4.</p>`,
+      },
+    ],
+
+    components: [
+      { img: ["vco_photo.jpg"], name: "VCO", name_en: "VCO", model: "Mini-Circuits ZX95-… (מהקופסה)", parts: "1–4",
+        role: "המתנד. שלושה פינים ל-DC (Vcc, ‏GND, ‏Vtune) ומחבר SMA ל-RF OUT. רשמו את הדגם מהמדבקה.",
+        role_en: "The oscillator. Three DC pins (Vcc, GND, Vtune) and an SMA connector for RF OUT. Write down the model from the label.",
+        ports: [["Vcc", "ערוץ 1 של הספק (לפי ה-datasheet)", "supply channel 1 (per the datasheet)"], ["Vtune", "ערוץ 2 של הספק", "supply channel 2"], ["GND", "ה-(−) של שני הערוצים", "the (−) of both channels"], ["RF OUT", "לנתח / לסקופ", "to the analyzer / the scope"]],
+        tip: "לעולם לא מעל Vcc ו-Vtune המקסימליים ב-datasheet (בדוגמה: ⁦7 V⁩ ו-⁦16 V⁩). מחברים DC רק כשהספק כבוי.",
+        tip_en: "Never above the maximum Vcc and Vtune in the datasheet (example: 7 V and 16 V). Connect DC only with the supply off." },
+      { img: ["comp_psu.svg"], name: "ספק כוח DC – 2 ערוצים", name_en: "Dual DC power supply", model: "2 ch", parts: "1–4",
+        role: "ערוץ 1 נותן את Vcc, ערוץ 2 נותן את Vtune. שני הערוצים מבודדים זה מזה.",
+        role_en: "Channel 1 supplies Vcc, channel 2 supplies Vtune. The two channels are isolated from each other.",
+        ports: [["CH1 (+)", "ל-Vcc", "to Vcc"], ["CH2 (+)", "ל-Vtune", "to Vtune"], ["CH1 (−), CH2 (−)", "מחוברים יחד ל-GND של ה-VCO", "tied together to the VCO GND"]],
+        tip: "הערוצים מבודדים: אם לא מחברים את שני ה-(−) ל-GND, ל-Vtune אין נקודת ייחוס. קבעו מתח ומגבלת זרם לפני שמחברים, ובדקו שהספק לא במצב Series/Parallel.",
+        tip_en: "The channels are isolated: if both (−) terminals are not tied to GND, Vtune has no reference. Set the voltage and the current limit before connecting, and check the supply is not in Series/Parallel mode." },
+      { img: ["comp_sa.svg"], name: "נתח ספקטרום", name_en: "Spectrum analyzer", model: "Keysight N9320 · 9 kHz–3 GHz", parts: "1, 2, 4",
+        role: "מודד את התדר והעוצמה של ה-VCO.", role_en: "Measures the VCO frequency and power.",
+        ports: [["RF IN", "מ-RF OUT", "from RF OUT"]],
+        tip: "לעולם לא DC בכניסה. Marker → Peak Search נותן תדר ועוצמה.", tip_en: "Never DC at the input. Marker → Peak Search gives frequency and power." },
+      { img: ["comp_scope.svg"], name: "אוסילוסקופ", name_en: "Oscilloscope", model: "2–4 ch", parts: "3",
+        role: "מציג מתח כפונקציה של זמן.", role_en: "Shows voltage versus time.",
+        ports: [["CH1", "מ-RF OUT", "from RF OUT"]],
+        tip: "לפני שמודדים: מה כתוב על הפאנל הקדמי ליד שם הדגם?", tip_en: "Before you measure: what is written on the front panel next to the model name?" },
+    ],
+
+    instruments: [
+      { h: "סדר ההדלקה", h_en: "Power-up order",
+        body: "מחברים הכול כשיציאות הספק כבויות. מדליקים קודם את Vcc (ערוץ 1), ורק אחר כך את Vtune (ערוץ 2). מכבים בסדר הפוך.",
+        body_en: "Connect everything with the supply outputs off. Turn on Vcc (channel 1) first, then Vtune (channel 2). Turn off in reverse order." },
+      { h: "ספק הכוח", h_en: "The power supply",
+        body: "לפני שמחברים: בכל ערוץ קבעו מתח ומגבלת זרם (CH1: Vcc, כ-⁦50 mA⁩; ‏CH2: ⁦0 V⁩, כ-⁦10 mA⁩) ובדקו שהיציאה כבויה (Output Off). מחברים, ואז Output On. את Vtune משנים רק בערוץ 2. אם הספק נכנס להגבלת זרם (CC) – משהו מחובר לא נכון.",
+        body_en: "Before connecting: on each channel set the voltage and the current limit (CH1: Vcc, about 50 mA; CH2: 0 V, about 10 mA) and check the output is off. Connect, then Output On. Change Vtune only on channel 2. If the supply goes into current limit (CC) – something is wired wrong." },
+      { h: "נתח הספקטרום (N9320)", h_en: "The spectrum analyzer (N9320)",
+        body: "FREQ → Center Freq = התדר הצפוי. SPAN = ⁦100 MHz⁩ כדי למצוא את הקו, ואז ⁦1 MHz⁩ כדי למדוד. Peak Search שם Marker על השיא; Marker → Mkr→CF מעביר אותו למרכז. BW → RBW קטן (⁦10 kHz⁩) נותן תדר מדויק יותר. AMPTD → Ref Level = ⁦10 dBm⁩ – ואל תשנו אותו בין מדידות של עוצמה.",
+        body_en: "FREQ → Center Freq = the expected frequency. SPAN = 100 MHz to find the line, then 1 MHz to measure. Peak Search puts a marker on the peak; Marker → Mkr→CF moves it to the center. BW → a small RBW (10 kHz) gives a more accurate frequency. AMPTD → Ref Level = 10 dBm – and do not change it between power measurements." },
+      { h: "האוסילוסקופ", h_en: "The oscilloscope",
+        body: "Default Setup, הדליקו את הערוץ, Auto Scale – ואחר כך כוונו ידנית: Time/div כך שיראו כמה מחזורים, Trigger על הערוץ (Edge, רמה ⁦0 V⁩). Measure נותן Period, ‏Frequency ו-Peak-Peak. בתפריט הערוץ בדקו Coupling, עכבת כניסה ו-BW Limit.",
+        body_en: "Default Setup, turn the channel on, Auto Scale – then adjust by hand: Time/div so that a few periods are visible, Trigger on the channel (Edge, level 0 V). Measure gives Period, Frequency and Peak-Peak. In the channel menu check Coupling, input impedance and BW Limit." },
+    ],
+
+    prep: [
+      { q: "לפי טבלת ה-datasheet של ZX95-550A+ (באיור למעלה): \\(f\\) = 524.8 MHz ב-2 V ו-\\(f\\) = 556.3 MHz ב-8 V.",
+        q_en: "From the ZX95-550A+ datasheet table (figure above): \\(f\\) = 524.8 MHz at 2 V and \\(f\\) = 556.3 MHz at 8 V.",
+        items: ["חשבו את \\(K_v\\) ואת \\(f_0\\) מהקו העובר בשתי הנקודות.", "מה התדר הצפוי ב-5 V? השוו לטבלה (539.9 MHz)."],
+        items_en: ["Compute \\(K_v\\) and \\(f_0\\) from the line through the two points.", "What frequency do you expect at 5 V? Compare with the table (539.9 MHz)."] },
+      { q: "תכנון המדידה: ב-datasheet של ZX95-550A+ טווח Vtune הוא 0.5–14 V. רוצים 15 נקודות על הגרף.",
+        q_en: "Planning the measurement: in the ZX95-550A+ datasheet the Vtune range is 0.5–14 V. You want 15 points on the graph.",
+        items: ["מה גודל הצעד \\(\\Delta V = (V_{max}-V_{min})/(N-1)\\)? לאיזה ערך נוח הייתם מעגלים אותו?", "כמה MHz משתנה התדר בין שתי נקודות סמוכות?", "למה לא כדאי למדוד מחוץ לטווח ה-datasheet, ולמה לא מספיקות 3–4 נקודות?"],
+        items_en: ["What is the step \\(\\Delta V = (V_{max}-V_{min})/(N-1)\\)? To what convenient value would you round it?", "By how many MHz does the frequency change between two neighbouring points?", "Why should you not measure outside the datasheet range, and why are 3–4 points not enough?"] },
+      { q: "למה ב-Simulink צריך אינטגרטור? מה יקרה אם במקום זה נממש \\(s(t)=\\sin(2\\pi f(t)\\,t)\\) – כמה יהיה התדר הרגעי כש-\\(f(t)\\) משתנה?",
+        q_en: "Why does the Simulink model need an integrator? What happens if we implement \\(s(t)=\\sin(2\\pi f(t)\\,t)\\) instead – what is the instantaneous frequency when \\(f(t)\\) changes?", items: [], items_en: [] },
+      { q: "מחברים ל-Vtune סינוס במשרעת 0.2 V ובתדר 10 kHz סביב 5 V. עם \\(K_v\\) = 5 MHz/V:",
+        q_en: "A 0.2 V, 10 kHz sine around 5 V is applied to Vtune. With \\(K_v\\) = 5 MHz/V:",
+        items: ["מהי סטיית התדר \\(\\Delta f\\)?", "מהו מקדם האפנון \\(\\beta\\)?", "מהו רוחב הסרט לפי קרסון?"],
+        items_en: ["What is the frequency deviation \\(\\Delta f\\)?", "What is the modulation index \\(\\beta\\)?", "What is the Carson bandwidth?"] },
+      { q: "הספק המוצא של ה-VCO הוא +3 dBm לעומס של 50 Ω.",
+        q_en: "The VCO output power is +3 dBm into 50 Ω.",
+        items: ["כמה זה ב-mW?", "מהי המשרעת (peak) ומה ה-Vpp על 50 Ω?", "מהו זמן המחזור ב-540 MHz? כמה מחזורים נכנסים ב-10 ns?"],
+        items_en: ["How much is that in mW?", "What is the peak amplitude and the Vpp on 50 Ω?", "What is the period at 540 MHz? How many periods fit in 10 ns?"] },
+      { q: "כבל מחליש את האות ב-1 dB. איזה אחוז מההספק הגיע לקצה השני? ואם הניחות 3 dB? הציעו דרך למדוד את הניחות של כבל עם ה-VCO ונתח הספקטרום, כשההספק המדויק של ה-VCO לא ידוע לכם.",
+        q_en: "A cable attenuates the signal by 1 dB. What percent of the power reaches the other end? And at 3 dB? Suggest a way to measure a cable's attenuation with the VCO and the spectrum analyzer, when you do not know the VCO's exact power.", items: [], items_en: [] },
+      { q: "בספק עם 2 ערוצים מבודדים מחברים את (+) של ערוץ 1 ל-Vcc, את (+) של ערוץ 2 ל-Vtune, ורק את ה-(−) של ערוץ 1 ל-GND. מה המתח ב-Vtune ביחס ל-GND? מה צריך לתקן, ולמה?",
+        q_en: "On a supply with 2 isolated channels, CH1 (+) goes to Vcc, CH2 (+) to Vtune, and only CH1 (−) to GND. What is the voltage at Vtune relative to GND? What must be fixed, and why?", items: [], items_en: [] },
+    ],
+
+    parts: [
+      {
+        title: "חלק 1 – ה-VCO שלכם: datasheet, תיאוריה וסימולציה (30 דק׳)", title_en: "Part 1 – Your VCO: datasheet, theory and simulation (30 min)",
+        goal: "בוחרים VCO מהקופסה ומכינים לו תיאוריה משלו – לפני שמחברים משהו. בסוף החלק יש לכם תחום תדרים צפוי, \\(f_0\\) ו-\\(K_v\\).",
+        goal_en: "Pick a VCO from the box and build its own theory – before connecting anything. At the end of this part you have an expected frequency range, \\(f_0\\) and \\(K_v\\).",
+        steps: [
+          { do: "קחו VCO מהקופסה. רשמו בטבלה 1 את הדגם המדויק מהמדבקה (למשל ZX95-550A+).", do_en: "Take a VCO from the box. Write the exact model from the label in Table 1 (for example ZX95-550A+).", table: true },
+          { do: "פתחו את ה-datasheet: <code dir='ltr'>minicircuits.com/pdfs/&lt;model&gt;.pdf</code>. בטבלה <b>Electrical Specifications</b> מצאו ורשמו בטבלה 1: Vcc ‏(DC Operating Power), טווח Vtune ‏(Tuning Voltage Range), הספק מוצא (Power Output) והמקסימום המותר (Maximum Ratings).",
+            do_en: "Open the datasheet: <code>minicircuits.com/pdfs/&lt;model&gt;.pdf</code>. In the <b>Electrical Specifications</b> table find and write in Table 1: Vcc (DC Operating Power), the Vtune range (Tuning Voltage Range), the output power (Power Output) and the maximum allowed (Maximum Ratings).",
+            table: true, q: ["האם טווח Vtune כולל מתח שלילי? מה Vcc המקסימלי?"], q_en: ["Does the Vtune range include a negative voltage? What is the maximum Vcc?"],
+            hint: "התדרים שעל המדבקה (Min–Max) הם התחום שהיצרן <b>מבטיח</b>. בפועל ה-VCO מכסה תחום רחב יותר – רואים את זה בטבלת Performance Data.", hint_en: "The frequencies on the label (Min–Max) are the range the maker <b>guarantees</b>. In practice the VCO covers a wider range – you can see it in the Performance Data table." },
+          { do: "בעמוד 2, בטבלת <b>Performance Data</b>, העתיקו את העמודות V TUNE ו-FREQUENCY ‏(+25°C) ל-vco_lab.m סעיף 1 (המשתנים Vds ו-fds). עדכנו גם model, ‏Vcc, ‏VtuneMin, VtuneMax, Npoints ו-Pout_dBm.",
+            do_en: "On page 2, in the <b>Performance Data</b> table, copy the V TUNE and FREQUENCY (+25°C) columns into vco_lab.m section 1 (the variables Vds and fds). Also update model, Vcc, VtuneMin, VtuneMax, Npoints and Pout_dBm." },
+          { do: "הריצו סעיפים 1–3 (Ctrl+Enter בכל סעיף). רשמו בטבלה 1 את \\(f_0\\) ו-\\(K_v\\) ש-MATLAB הדפיס.", do_en: "Run sections 1–3 (Ctrl+Enter in each section). Write in Table 1 the \\(f_0\\) and \\(K_v\\) that MATLAB printed.",
+            fig: [1, 2], table: true, q: ["באיזה תחום תדרים תמדדו?", "בגרף התחתון של איור 1: איפה ה-datasheet רחוק ביותר מהקו הישר, ובכמה MHz?", "מה זמן המחזור בתחילת התחום ובסופו (איור 2)?"],
+            q_en: ["Which frequency range will you measure?", "In the bottom plot of Figure 1: where is the datasheet furthest from the straight line, and by how many MHz?", "What is the period at the start and at the end of the range (Figure 2)?"] },
+          { do: "<b>תכנון הסריקה:</b> לפי טווח Vtune מה-datasheet (\\(V_{min}\\) עד \\(V_{max}\\)) בחרו כמה נקודות למדוד – 10 עד 15 – וחשבו את הצעד \\(\\Delta V = (V_{max}-V_{min})/(N-1)\\). אפשר לעגל לערך נוח. vco_lab.m סעיף 2 מדפיס את הצעד ואת רשימת המתחים עם התדר הצפוי בכל אחד – העתיקו אותה לעמודה הראשונה בטבלה 2.",
+            do_en: "<b>Plan the sweep:</b> from the Vtune range in the datasheet (\\(V_{min}\\) to \\(V_{max}\\)) choose how many points to measure – 10 to 15 – and compute the step \\(\\Delta V = (V_{max}-V_{min})/(N-1)\\). You may round it to a convenient value. vco_lab.m section 2 prints the step and the list of voltages with the expected frequency at each – copy it into the first column of Table 2.",
+            table: true, set: [["דוגמה", "⁦0.5–14 V⁩, ‏N = 15 ← ‏ΔV ≈ ⁦0.96 V⁩ (או ⁦1 V⁩ מעוגל)", "0.5–14 V, N = 15 → ΔV ≈ 0.96 V (or 1 V rounded)"]],
+            q: ["כמה נקודות בחרתם, ומה הצעד?", "מה התדר הצפוי בנקודה הראשונה ובאחרונה?"], q_en: ["How many points did you choose, and what is the step?", "What frequency do you expect at the first and at the last point?"] },
+          { do: "פתחו את vco_simulink.m, הכניסו את \\(f_0\\) ו-\\(K_v\\) שלכם (ב-Hz וב-Hz/V) ואת VtuneMin ו-VtuneMax, והריצו. המודל נפתח ונשמרים שני קבצים: צילום המודל והתוצאה.",
+            do_en: "Open vco_simulink.m, put in your \\(f_0\\) and \\(K_v\\) (in Hz and Hz/V) and VtuneMin and VtuneMax, and run it. The model opens and two files are saved: a picture of the model and the result.",
+            fig: [3], q: ["האם התדר בסימולציה בתחילת הסריקה ובסופה מתאים לחישוב?"], q_en: ["Do the frequencies at the start and end of the simulated sweep match your calculation?"] },
+        ],
+      },
+      {
+        title: "חלק 2 – מישור התדר: f כפונקציה של Vtune (45 דק׳)", title_en: "Part 2 – Frequency domain: f versus Vtune (45 min)",
+        goal: "מודדים בנתח הספקטרום את התדר ואת העוצמה של ה-VCO בכל מתח, ומשווים לתיאוריה.", goal_en: "Measure the VCO's frequency and power at every voltage on the spectrum analyzer, and compare with the theory.",
+        diagram: "vco_setup_sa.svg",
+        steps: [
+          { do: "<b>הכנת הספק, לפני שמחברים:</b> הדליקו את הספק כשהיציאות כבויות (Output Off). בערוץ 1 קבעו את Vcc מטבלה 1 ומגבלת זרם של כ-⁦50 mA⁩. בערוץ 2 קבעו את \\(V_{min}\\) (המתח הראשון בתוכנית) ומגבלת זרם של כ-⁦10 mA⁩.",
+            do_en: "<b>Prepare the supply, before connecting:</b> turn on the supply with the outputs off (Output Off). On channel 1 set the Vcc from Table 1 and a current limit of about 50 mA. On channel 2 set \\(V_{min}\\) (the first voltage in your plan) and a current limit of about 10 mA.",
+            set: [["CH1", "Vcc (בדוגמה ⁦5 V⁩) · ⁦50 mA⁩", "Vcc (example 5 V) · 50 mA"], ["CH2", "\\(V_{min}\\) · ⁦10 mA⁩", "\\(V_{min}\\) · 10 mA"]] },
+          { do: "<b>חיווט:</b> (+) של ערוץ 1 ל-Vcc, ‏(+) של ערוץ 2 ל-Vtune, ושני ה-(−) יחד ל-GND של ה-VCO. חברו את RF OUT לכניסת הנתח בכבל SMA קצר. הראו למדריך לפני ההדלקה.",
+            do_en: "<b>Wiring:</b> channel 1 (+) to Vcc, channel 2 (+) to Vtune, and both (−) together to the VCO GND. Connect RF OUT to the analyzer input with a short SMA cable. Show the instructor before turning on." },
+          { do: "<b>הדלקה:</b> Output On – קודם ערוץ 1, אחר כך ערוץ 2. בדקו שהזרם בערוץ 1 קרוב למה שכתוב ב-datasheet (בדוגמה כ-⁦30 mA⁩) ושהספק לא במצב הגבלת זרם (CC).",
+            do_en: "<b>Turn on:</b> Output On – channel 1 first, then channel 2. Check that the channel 1 current is close to the datasheet value (example about 30 mA) and the supply is not in current limit (CC).",
+            q: ["מה הזרם שהספק מציג בערוץ 1? ובערוץ 2?"], q_en: ["What current does the supply show on channel 1? And on channel 2?"] },
+          { do: "<b>מוצאים את הקו בנתח:</b> Preset ← FREQ → Center Freq = \\(f_0\\) שחישבתם ← SPAN = ⁦100 MHz⁩ ← AMPTD → Ref Level = ⁦10 dBm⁩ ← Peak Search. ה-Marker יושב על הקו של ה-VCO.",
+            do_en: "<b>Find the line on the analyzer:</b> Preset → FREQ → Center Freq = your \\(f_0\\) → SPAN = 100 MHz → AMPTD → Ref Level = 10 dBm → Peak Search. The marker sits on the VCO line.",
+            set: [["Center", "\\(f_0\\) שלכם", "your \\(f_0\\)"], ["Span", "⁦100 MHz⁩", "100 MHz"], ["Ref Level", "⁦10 dBm⁩", "10 dBm"]] },
+          { do: "<b>מדידה מדויקת:</b> Marker → Mkr→CF (הקו עובר למרכז) ← SPAN = ⁦1 MHz⁩ ← BW → RBW = ⁦10 kHz⁩ ← Peak Search. קראו את התדר ואת העוצמה של ה-Marker. צלמו את המסך (Save → Screen).",
+            do_en: "<b>Accurate measurement:</b> Marker → Mkr→CF (the line moves to the center) → SPAN = 1 MHz → BW → RBW = 10 kHz → Peak Search. Read the marker frequency and power. Save a screenshot (Save → Screen).",
+            fig: [4], set: [["Span", "⁦1 MHz⁩", "1 MHz"], ["RBW", "⁦10 kHz⁩", "10 kHz"]], q: ["מה התדר והעוצמה בנקודה הראשונה? השוו לתדר הצפוי ולהספק ב-datasheet."], q_en: ["What are the frequency and the power at the first point? Compare with the expected frequency and the datasheet power."] },
+          { do: "<b>הסריקה:</b> העלו את ערוץ 2 לפי התוכנית שלכם – בצעדים של ΔV, מ-\\(V_{min}\\) עד \\(V_{max}\\). בכל צעד: (1) בדקו את המתח בכניסת ה-VCO עם המולטימטר; (2) Peak Search, ואם הקו יצא מהמסך – Mkr→CF; (3) רשמו בטבלה 2 את המתח שנמדד, את התדר ואת העוצמה.",
+            do_en: "<b>The sweep:</b> raise channel 2 according to your plan – in steps of ΔV, from \\(V_{min}\\) to \\(V_{max}\\). At each step: (1) check the voltage at the VCO input with the multimeter; (2) Peak Search, and if the line left the screen – Mkr→CF; (3) write in Table 2 the measured voltage, the frequency and the power.",
+            table: true, q: ["האם התדר עולה באופן ליניארי? איפה הוא סוטה מהקו?", "האם העוצמה קבועה לאורך התחום? בכמה dB היא משתנה?"], q_en: ["Does the frequency rise linearly? Where does it depart from the line?", "Is the power constant over the range? By how many dB does it change?"] },
+          { do: "<b>השוואה לתיאוריה:</b> ב-vco_lab.m סעיף 4 הכניסו את המדידות (fmeas, ‏Pmeas) והריצו. MATLAB מדפיס את \\(K_v\\) שנמדד ואת השגיאה באחוזים.",
+            do_en: "<b>Compare with the theory:</b> in vco_lab.m section 4 enter your measurements (fmeas, Pmeas) and run it. MATLAB prints the measured \\(K_v\\) and the error in percent.",
+            fig: [5], q: ["מה \\(K_v\\) שנמדד, ומה השגיאה מהתיאוריה?", "האם הסטייה מהקו הישר דומה לגרף התחתון של איור 1?"], q_en: ["What \\(K_v\\) did you measure, and what is the error from the theory?", "Does the deviation from the straight line look like the bottom plot of Figure 1?"] },
+        ],
+      },
+      {
+        title: "חלק 3 – מישור הזמן: אותו ניסוי בסקופ (30 דק׳)", title_en: "Part 3 – Time domain: the same experiment on the scope (30 min)",
+        goal: "חוזרים על אותה מדידה – הפעם באוסילוסקופ: מציגים את הסינוס של ה-VCO, ומודדים זמן מחזור, תדר ו-Vpp בכמה ערכי Vtune.",
+        goal_en: "Repeat the same measurement – this time on the oscilloscope: display the VCO sine, and measure the period, the frequency and the Vpp at a few Vtune values.",
+        diagram: "vco_setup_scope.svg",
+        steps: [
+          { do: "החזירו את ערוץ 2 ל-\\(V_{min}\\). העבירו את RF OUT מהנתח לערוץ 1 של הסקופ עם כבל BNC (ומתאם SMA↔BNC).", do_en: "Set channel 2 back to \\(V_{min}\\). Move RF OUT from the analyzer to scope channel 1 with a BNC cable (and an SMA↔BNC adapter)." },
+          { do: "<b>הכנת הסקופ:</b> Default Setup ← הדליקו את CH1 ← Auto Scale. אחר כך כוונו ידנית: בסיס זמן כך שיראו 3–5 מחזורים (חשבו מראש לפי זמן המחזור מחלק 1), Trigger על CH1, ‏Edge, ברמה ⁦0 V⁩.",
+            do_en: "<b>Prepare the scope:</b> Default Setup → turn CH1 on → Auto Scale. Then adjust by hand: a time base that shows 3–5 periods (work it out in advance from the period in Part 1), Trigger on CH1, Edge, level 0 V.",
+            set: [["Time/div", "לפי זמן המחזור שחישבתם", "from the period you computed"], ["Trigger", "CH1 · Edge · 0 V", "CH1 · Edge · 0 V"]] },
+          { do: "<b>מדידה:</b> Measure → Period, ‏Frequency ו-Peak-Peak על CH1. צלמו את המסך.", do_en: "<b>Measure:</b> Measure → Period, Frequency and Peak-Peak on CH1. Save a screenshot.",
+            fig: [6], q: ["מה ראיתם על המסך? האם זה סינוס?"], q_en: ["What did you see on the screen? Is it a sine?"] },
+          { do: "<b>אותה סריקה:</b> קבעו Vtune בתחילת הטווח, באמצעו ובסופו (\\(V_{min}\\), האמצע, \\(V_{max}\\)). בכל ערך רשמו בטבלה 3 את התדר, זמן המחזור וה-Vpp שהסקופ מציג, ולידם את התדר שמדדתם בנתח באותו מתח (מטבלה 2).",
+            do_en: "<b>The same sweep:</b> set Vtune at the start, the middle and the end of the range (\\(V_{min}\\), the middle, \\(V_{max}\\)). At each value write in Table 3 the frequency, period and Vpp the scope shows, and next to them the frequency you measured on the analyzer at the same voltage (from Table 2).",
+            table: true, q: ["האם התדר שהסקופ מודד עולה עם Vtune, כמו בנתח?", "האם ה-Vpp מתאים לחישוב בשאלת הכנה 4?"], q_en: ["Does the frequency the scope measures rise with Vtune, as on the analyzer?", "Does the Vpp match your answer to preparation question 4?"] },
+          { do: "<b>אם זה לא מתאים – מצאו למה.</b> רשמו את כל מה שיכול להשפיע: מה כתוב על הפאנל הקדמי של הסקופ ליד שם הדגם (MHz, ‏GSa/s), עכבת הכניסה של הערוץ (1 MΩ או 50 Ω), ‏Coupling ו-BW Limit. שנו את מה שאפשר, מדדו שוב, ורשמו בטבלה 3 מה השתנה ומה לא.",
+            do_en: "<b>If it does not match – find out why.</b> Write down everything that could matter: what is written on the scope front panel next to the model name (MHz, GSa/s), the channel input impedance (1 MΩ or 50 Ω), Coupling and BW Limit. Change what you can, measure again, and write in Table 3 what changed and what did not.",
+            table: true, q: ["מה רוחב הסרט של הסקופ, ומה קצב הדגימה שלו? השוו לתדר של ה-VCO.", "כמה דגימות נכנסות במחזור אחד של ה-VCO?"], q_en: ["What is the scope bandwidth, and its sample rate? Compare with the VCO frequency.", "How many samples fit in one VCO period?"],
+            hint: "אחרי המעבדה: ב-vco_lab.m סעיף 5 מכניסים את רוחב הסרט וקצב הדגימה של הסקופ שלכם ואת מה שמדדתם בטבלה 3. מתקבל איור של מה שהסקופ <b>אמור</b> להראות – השתמשו בו כדי להסביר בדוח את מה שראיתם.",
+            hint_en: "After the lab: in vco_lab.m section 5 enter your scope's bandwidth and sample rate and what you measured in Table 3. You get a figure of what the scope <b>should</b> show – use it to explain in the report what you saw." },
+        ],
+      },
+      {
+        title: "חלק 4 – עוצמה וניחות: כבל BNC מול כבל SMA (30 דק׳)", title_en: "Part 4 – Power and attenuation: BNC versus SMA cable (30 min)",
+        goal: "מודדים כמה כל כבל מחליש את האות, ב-dB ו-dB למטר, בשלושה תדרים. הרעיון: מודדים את ההספק פעם בלי הכבל (ייחוס) ופעם עם הכבל – וההפרש הוא הניחות.",
+        goal_en: "Measure how much each cable attenuates the signal, in dB and dB per meter, at three frequencies. The idea: measure the power once without the cable (reference) and once with it – the difference is the attenuation.",
+        diagram: "vco_setup_cables.svg",
+        steps: [
+          { do: "החזירו את RF OUT לנתח. מדדו בסרגל את האורך של כבל ה-SMA ושל כבל ה-BNC ורשמו בטבלה 4.", do_en: "Move RF OUT back to the analyzer. Measure the length of the SMA cable and of the BNC cable with a ruler and write them in Table 4.", table: true },
+          { do: "<b>ייחוס:</b> חברו את ה-VCO ישירות לנתח (מתאם SMA בלבד, בלי כבל). בשלושה מתחים – \\(V_{min}\\), האמצע ו-\\(V_{max}\\) – עשו Peak Search ורשמו את התדר ואת העוצמה \\(P_{ref}\\).",
+            do_en: "<b>Reference:</b> connect the VCO directly to the analyzer (an SMA adapter only, no cable). At three voltages – \\(V_{min}\\), the middle and \\(V_{max}\\) – do Peak Search and write down the frequency and the power \\(P_{ref}\\).",
+            table: true, set: [["Span", "⁦1 MHz⁩ · RBW ⁦10 kHz⁩", "1 MHz · RBW 10 kHz"], ["AMPTD", "Ref Level ⁦10 dBm⁩ · אותה הגדרה בכל המדידות", "Ref Level 10 dBm · the same in every measurement"]] },
+          { do: "<b>כבל SMA:</b> הכניסו את כבל ה-SMA בין ה-VCO לנתח. באותם שלושה מתחים רשמו את \\(P_{SMA}\\).", do_en: "<b>SMA cable:</b> insert the SMA cable between the VCO and the analyzer. At the same three voltages write down \\(P_{SMA}\\).", table: true },
+          { do: "<b>כבל BNC:</b> החליפו לכבל ה-BNC, עם מתאם SMA↔BNC בכל צד. באותם שלושה מתחים רשמו את \\(P_{BNC}\\).", do_en: "<b>BNC cable:</b> swap in the BNC cable, with an SMA↔BNC adapter on each side. At the same three voltages write down \\(P_{BNC}\\).", table: true },
+          { do: "<b>חישוב הניחות:</b> לכל כבל ובכל תדר חשבו \\(A = P_{ref}-P_{cable}\\) [dB], את הניחות למטר \\(\\alpha = A/L\\) [dB/m], ואת אחוז ההספק שהגיע לנתח \\(10^{-A/10}\\). הכניסו את המדידות ל-vco_lab.m סעיף 6 ובדקו את החישוב שלכם.",
+            do_en: "<b>Compute the attenuation:</b> for each cable and each frequency compute \\(A = P_{ref}-P_{cable}\\) [dB], the attenuation per meter \\(\\alpha = A/L\\) [dB/m], and the percent of the power that reached the analyzer \\(10^{-A/10}\\). Enter the measurements in vco_lab.m section 6 and check your calculation.",
+            fig: [7], q: ["כמה dB מאבד כל כבל? מה ההבדל ביניהם?", "האם הניחות גדל עם התדר?", "חפשו את ה-datasheet של הכבלים (למשל RG-58 ל-BNC, ‏RG-316 ל-SMA) והשוו את \\(\\alpha\\) שמדדתם לערך שם."],
+            q_en: ["How many dB does each cable lose? What is the difference between them?", "Does the attenuation grow with frequency?", "Look up the datasheet of the cables (for example RG-58 for BNC, RG-316 for SMA) and compare your \\(\\alpha\\) with the value there."],
+            hint: "למה צריך ייחוס? ההספק של ה-VCO לא ידוע בדיוק (ב-datasheet הוא טיפוסי, ומשתנה עם Vtune). כשמחסרים \\(P_{ref}-P_{cable}\\) באותו תדר, כל מה שלא קשור לכבל – ה-VCO, המתאם והנתח – מתבטל.",
+            hint_en: "Why a reference? The VCO's power is not known exactly (the datasheet value is typical, and it changes with Vtune). When you subtract \\(P_{ref}-P_{cable}\\) at the same frequency, everything that is not the cable – the VCO, the adapter and the analyzer – cancels out." },
+          { do: "אם יש בקופסה VCO מעל ⁦1 GHz⁩ – חזרו על מדידת הניחות איתו (עד ⁦3 GHz⁩, התחום של הנתח).", do_en: "If the box has a VCO above 1 GHz – repeat the attenuation measurement with it (up to 3 GHz, the analyzer's range).",
+            table: true, q: ["למה מחבר BNC מוגבל בתדר, ומחבר SMA לא? עד איזה תדר כל אחד מיועד?"], q_en: ["Why is a BNC connector limited in frequency, and an SMA connector not? Up to which frequency is each one rated?"] },
+          { do: "<b>כיבוי:</b> Output Off – קודם ערוץ 2 (Vtune), אחר כך ערוץ 1 (Vcc). נתקו והחזירו את ה-VCO לקופסה.", do_en: "<b>Turn off:</b> Output Off – channel 2 (Vtune) first, then channel 1 (Vcc). Disconnect and put the VCO back in the box." },
+        ],
+      },
+    ],
+
+    figRules: ["כל איור ממוספר ועם כיתוב: מה רואים, הדגם של ה-VCO וה-Vtune.", "צילומי מסך מהנתח ומהסקופ – עם הצירים והערכים קריאים.", "ליד כל איור: משפט אחד עם מספר (תדר, ‏K_v, ‏dB)."],
+    figRules_en: ["Every figure is numbered and has a caption: what it shows, the VCO model and the Vtune.", "Screenshots from the analyzer and the scope – with readable axes and values.", "Next to every figure: one sentence with a number (frequency, K_v, dB)."],
+    figures: [
+      { n: 1, part: 1, kind: "graph", t: "האופיין התיאורטי", t_en: "The theoretical characteristic", set: "vco_lab · sections 1–2",
+        show: "נקודות ה-datasheet והקו \\(f_0+K_vV\\); למטה – הסטייה של ה-datasheet מהקו.", show_en: "The datasheet points and the line \\(f_0+K_vV\\); below – the datasheet's deviation from the line.", check: "\\(f_0\\) ו-\\(K_v\\) בכותרת.", check_en: "\\(f_0\\) and \\(K_v\\) in the title." },
+      { n: 2, part: 1, kind: "graph", t: "VCO בזמן ובתדר (סימולציה)", t_en: "VCO in time and frequency (simulation)", set: "vco_lab · section 3",
+        show: "Vtune ו-f(t), הסינוס בתחילת הסריקה ובסופה, והספקטרום של הסריקה.", show_en: "Vtune and f(t), the sine at the start and the end of the sweep, and the spectrum of the sweep.", check: "זמן המחזור בהתחלה ובסוף.", check_en: "The period at the start and at the end." },
+      { n: 3, part: 1, kind: "gui", t: "מודל ה-Simulink והתוצאה", t_en: "The Simulink model and its result", set: "vco_simulink",
+        show: "צילום המודל, ו-f מול V.", show_en: "A picture of the model, and f versus V.", check: "התאמה לאיור 1.", check_en: "Agreement with Figure 1." },
+      { n: 4, part: 2, kind: "spec", t: "הקו של ה-VCO בנתח", t_en: "The VCO line on the analyzer", set: "Vmin · Span 1 MHz · RBW 10 kHz",
+        show: "קו אחד, עם Marker על השיא.", show_en: "One line, with a marker on the peak.", check: "תדר ועוצמה מול ה-datasheet.", check_en: "Frequency and power versus the datasheet." },
+      { n: 5, part: 2, kind: "graph", t: "תיאוריה מול מדידה", t_en: "Theory versus measurement", set: "vco_lab · section 4",
+        show: "הקו התיאורטי, המדידות וההתאמה שלהן, והסטייה בכל נקודה.", show_en: "The theoretical line, the measurements and their fit, and the deviation at each point.", check: "\\(K_v\\) שנמדד מול התיאורטי, באחוזים.", check_en: "Measured versus theoretical \\(K_v\\), in percent." },
+      { n: 6, part: 3, kind: "scope", t: "ה-VCO בסקופ", t_en: "The VCO on the scope", set: "Vmin ו-Vmax · CH1",
+        show: "שני צילומים של מה שהסקופ הציג בפועל – גם אם זה לא סינוס – ולידם האיור של vco_lab סעיף 5.", show_en: "Two screenshots of what the scope really showed – even if it is not a sine – and next to them the figure from vco_lab section 5.", check: "התדר וה-Vpp מול הנתח והחישוב.", check_en: "The frequency and the Vpp versus the analyzer and the calculation." },
+      { n: 7, part: 4, kind: "graph", t: "ניחות הכבלים", t_en: "Cable attenuation", set: "vco_lab · section 6",
+        show: "הניחות ב-dB/m של כל כבל כפונקציה של התדר.", show_en: "The attenuation in dB/m of each cable versus frequency.", check: "מול ה-datasheet של הכבל.", check_en: "Versus the cable datasheet." },
+    ],
+
+    tables: [
+      { id: "dut", title: "טבלה 1 – ה-VCO שלכם", title_en: "Table 1 – your VCO",
+        lead: "מהמדבקה ומה-datasheet, והתוצאה של vco_lab סעיף 2.", lead_en: "From the label and the datasheet, and the result of vco_lab section 2.",
+        rowHead: ["פרמטר", "Parameter"],
+        cols: [["ערך", "Value", "text"], ["יחידות", "Units", "text"]],
+        rows: [["דגם", "Model"], ["תחום תדרים מובטח (מדבקה)", "Guaranteed range (label)"], ["Vcc (טיפוסי / מקסימום)", "Vcc (typical / max)"], ["טווח Vtune: ‏Vmin–Vmax", "Vtune range: Vmin–Vmax"], ["Vtune מקסימלי מותר", "Absolute max Vtune"], ["הספק מוצא (datasheet)", "Output power (datasheet)"], ["⁦f₀⁩ (חישוב)", "f₀ (computed)"], ["⁦K_v⁩ (חישוב)", "K_v (computed)"], ["מספר נקודות N וצעד ΔV", "Number of points N and step ΔV"]] },
+      { id: "fv", title: "טבלה 2 – מישור התדר: f כפונקציה של Vtune", title_en: "Table 2 – frequency domain: f versus Vtune",
+        lead: "שורה לכל נקודה בתוכנית (10–15 נקודות; שורות מיותרות משאירים ריקות). 'Vtune בספק' – מהתוכנית, 'V נמדד' – מהמולטימטר. עמודת 'תיאוריה' – \\(f_0+K_vV\\).", lead_en: "One row per point in your plan (10–15 points; leave extra rows empty). 'Vtune set' – from the plan, 'V measured' – from the multimeter. The 'theory' column – \\(f_0+K_vV\\).",
+        rowHead: ["נקודה", "Point"],
+        cols: [["Vtune בספק [V]", "Vtune set [V]", "num"], ["V נמדד [V]", "V measured [V]", "num"], ["f נמדד [MHz]", "f measured [MHz]", "num"], ["P [dBm]", "P [dBm]", "num"], ["f תיאוריה [MHz]", "f theory [MHz]", "num"], ["סטייה [MHz]", "Deviation [MHz]", "num"]],
+        rows: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"], ["9", "9"], ["10", "10"], ["11", "11"], ["12", "12"], ["13", "13"], ["14", "14"], ["15", "15"]] },
+      { id: "scope", title: "טבלה 3 – מישור הזמן: אותה סריקה בסקופ", title_en: "Table 3 – time domain: the same sweep on the scope",
+        lead: "בכל Vtune: מה הסקופ מראה, ולידו התדר מהנתח (טבלה 2). בעמודה האחרונה – ההגדרות שבהן השתמשתם.", lead_en: "At each Vtune: what the scope shows, and next to it the analyzer frequency (Table 2). In the last column – the settings you used.",
+        rowHead: ["Vtune [V]", "Vtune [V]"],
+        cols: [["f נתח [MHz]", "f analyzer [MHz]", "num"], ["f סקופ [MHz]", "f scope [MHz]", "num"], ["מחזור סקופ [ns]", "Period scope [ns]", "num"], ["Vpp סקופ [mV]", "Vpp scope [mV]", "num"], ["הגדרות הסקופ", "Scope settings", "text"]],
+        rows: [["Vmin", "Vmin"], ["אמצע הטווח", "Middle"], ["Vmax", "Vmax"], ["אחרי שינוי הגדרות", "After changing settings"]] },
+      { id: "cable", title: "טבלה 4 – עוצמה וניחות", title_en: "Table 4 – power and attenuation",
+        lead: "אותו VCO, אותם מתחים – רק מה שבין ה-VCO לנתח משתנה. הניחות: \\(A = P_{ref}-P_{cable}\\).", lead_en: "Same VCO, same voltages – only what is between the VCO and the analyzer changes. The attenuation: \\(A = P_{ref}-P_{cable}\\).",
+        rowHead: ["מדידה", "Measurement"],
+        cols: [["אורך [m]", "Length [m]", "num"], ["P ב-Vmin [dBm]", "P at Vmin [dBm]", "num"], ["P באמצע [dBm]", "P at middle [dBm]", "num"], ["P ב-Vmax [dBm]", "P at Vmax [dBm]", "num"]],
+        rows: [["ייחוס (בלי כבל)", "Reference (no cable)"], ["כבל SMA", "SMA cable"], ["כבל BNC + מתאמים", "BNC cable + adapters"], ["VCO מעל 1 GHz – ייחוס", "VCO above 1 GHz – reference"], ["VCO מעל 1 GHz – SMA", "VCO above 1 GHz – SMA"], ["VCO מעל 1 GHz – BNC", "VCO above 1 GHz – BNC"]] },
+    ],
+
+    report: {
+      lead: "דוח מסודר וקצר: מי שלא היה במעבדה צריך להבין ממנו איזה VCO בדקתם, מה ציפיתם, מה מדדתם, למה הסקופ והנתח הראו דברים שונים, וכמה כל כבל מחליש. קובץ PDF אחד במודל.",
+      lead_en: "A short, organized report: someone who was not in the lab must understand which VCO you tested, what you expected, what you measured, why the scope and the analyzer showed different things, and how much each cable attenuates. One PDF on Moodle.",
+      sections: [
+        ["עמוד שער", "שם הקורס, שם הניסוי, שמות ומספרי ת״ז, מספר קבוצה, תאריך – ודגם ה-VCO.", "Title page", "Course, experiment name, names and ID numbers, group number, date – and the VCO model."],
+        ["מבוא ורקע", "חצי עמוד במילים שלכם: מה זה VCO, ‏\\(f=f_0+K_vV\\), למה הפאזה היא אינטגרל של התדר, הקשר ל-FM, ומה זה dBm וניחות.", "Introduction and background", "Half a page in your own words: what a VCO is, \\(f=f_0+K_vV\\), why the phase is the integral of the frequency, the link to FM, and what dBm and attenuation are."],
+        ["תיאוריה וסימולציה", "טבלה 1, החישוב של \\(f_0\\) ו-\\(K_v\\), איורים 1–3.", "Theory and simulation", "Table 1, the calculation of \\(f_0\\) and \\(K_v\\), Figures 1–3."],
+        ["מערך ושיטה", "הסכמות, הציוד, וההגדרות של כל מכשיר בכל חלק (Center, ‏Span, ‏RBW, ‏Time/div, Trigger).", "Setup and method", "The diagrams, the equipment, and the settings of each instrument in each part (Center, Span, RBW, Time/div, Trigger)."],
+        ["תוצאות", "לפי החלקים: איורים 4–7, טבלאות 2–4, והחישובים של הניחות.", "Results", "Part by part: Figures 4–7, Tables 2–4, and the attenuation calculations."],
+        ["דיון", "\\(K_v\\) שנמדד מול התיאוריה ומה גורם לסטייה. מה הסקופ הראה ולמה – עם מספרים (רוחב סרט, קצב דגימה, עכבת כניסה). הניחות של כל כבל מול ה-datasheet שלו, ומתי ההבדל בין BNC ל-SMA חשוב.", "Discussion", "Measured versus theoretical \\(K_v\\) and what causes the deviation. What the scope showed and why – with numbers (bandwidth, sample rate, input impedance). Each cable's attenuation versus its datasheet, and when the difference between BNC and SMA matters."],
+        ["מסקנות", "3–5 נקודות קצרות.", "Conclusions", "3–5 short points."],
+        ["מקורות", "בסגנון IEEE, למשל: [1] Mini-Circuits, \"ZX95-550A+ Voltage Controlled Oscillator\", datasheet. ‏[2] Keysight, \"N9320B Spectrum Analyzer User's Guide\".", "References", "IEEE style, for example: [1] Mini-Circuits, \"ZX95-550A+ Voltage Controlled Oscillator\", datasheet. [2] Keysight, \"N9320B Spectrum Analyzer User's Guide\"."],
+      ],
+      style: ["עד 8 עמודים.", "איור – כיתוב מתחת; טבלה – כותרת מעל.", "כל מספר עם יחידות (MHz, ‏MHz/V, ‏dBm, ‏dB/m).", "כותבים במילים שלכם; כל מקור עם הפניה."],
+      style_en: ["Up to 8 pages.", "Figures – caption below; tables – title above.", "Every number with units (MHz, MHz/V, dBm, dB/m).", "Write in your own words; cite every source."],
+      submit: [
+        ["ייצאו ל-PDF (ב-Word: File → Save As → PDF).", "Export to PDF (in Word: File → Save As → PDF)."],
+        ["תנו לקובץ שם לפי התבנית:", "Name the file using this pattern:", "Lab_VCO_<ID1>_<ID2>.pdf"],
+        ["פתחו את ה-PDF ובדקו שהאיורים קריאים.", "Open the PDF and check that the figures are readable."],
+        ["העלו למטלה במודל של הקורס, עד המועד שמופיע שם, וודאו שהסטטוס \"הוגש לציון\".", "Upload it to the assignment on the course Moodle by the deadline shown there, and check the status reads \"Submitted for grading\"."],
+      ],
+      check: [
+        ["עמוד שער מלא, עם דגם ה-VCO", "Complete title page, with the VCO model"],
+        ["7 איורים עם כיתוב ומספרים", "7 figures with captions and numbers"],
+        ["טבלאות 1–4 מלאות", "Tables 1–4 complete"],
+        ["\\(K_v\\) נמדד מול תיאוריה, באחוזים", "Measured versus theoretical \\(K_v\\), in percent"],
+        ["הסבר מנומק למה שהסקופ הראה", "A reasoned explanation of what the scope showed"],
+        ["ניחות כל כבל ב-dB וב-dB/m, מול ה-datasheet", "Each cable's attenuation in dB and dB/m, versus its datasheet"],
+        ["קובץ PDF בשם הנכון, הועלה למודל", "A PDF with the right name, uploaded to Moodle"],
+      ],
+    },
+
+    files: [
+      { file: "VCO_guide_he.pdf", d: "התדריך המלא להדפסה, בעברית.", d_en: "The full printable guide, in Hebrew." },
+      { file: "VCO_guide_en.pdf", d: "התדריך המלא להדפסה, באנגלית.", d_en: "The full printable guide, in English." },
+      { file: "vco_lab.zip", d: "כל מה שצריך: vco_lab.m ו-vco_simulink.m. פרסו לתיקייה אחת.", d_en: "Everything you need: vco_lab.m and vco_simulink.m. Unzip into one folder." },
+      { file: "vco_lab.m", d: "הניסוי ב-6 סעיפים: ה-VCO שלכם, תיאוריה, סימולציה בזמן, המדידות, הסבר הסקופ, וכבלים.", d_en: "The lab in 6 sections: your VCO, theory, time simulation, your measurements, the scope explained, and cables." },
+      { file: "vco_simulink.m", d: "בונה את מודל ה-Simulink של ה-VCO, מריץ אותו ושומר צילום לדוח.", d_en: "Builds the VCO Simulink model, runs it and saves a picture for the report." },
+    ],
+  },
+  {
     id: "sdr-intro",
     course: "comm-lab",
     dir: "labs/sdr_spectrum",
