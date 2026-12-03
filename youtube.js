@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-YouTube על ידי tools/sync_youtube.py – לא לערוך ידנית. */
 window.YT_SYNC = {
- "updated": "2026-12-02T02:10Z",
+ "updated": "2026-12-03T02:03Z",
  "playlists": {
   "PLP3rzyCjo-mU3Vxopw3iN4Bzuh2Jdv55d": [
    {
@@ -35,7 +35,7 @@ window.YT_SYNC = {
    },
    {
     "id": "dH8FtkFdXnk",
-    "title": "אפנון FM וחוג נעילת מופע (PLL) | יסודות התקשורת",
+    "title": "FM Modulation and Phase-Locked Loop (PLL) | Fundamentals of Communication",
     "dur": "1:56:36"
    },
    {
