@@ -138,7 +138,13 @@
     for (const c of COURSES) for (const u of c.units) for (const l of u.lessons) known.add(l.id);
     for (const s of SPECIALS) known.add(s.id);
     for (const c of COURSES) {
-      const fresh = (YT.playlists[c.playlist] || []).filter((v) => !known.has(v.id));
+      // playlist videos + channel uploads whose title names the course (e.g. a lecture not yet added to the playlist)
+      const named = (YT.latest || []).filter((v) => [c.title, c.title_en].some((t) => t && v.title && v.title.toLowerCase().startsWith(t.toLowerCase())));
+      const seen = new Set();
+      const num = (v) => { const m = String(v.title).match(/(\d+)(?!.*\d)/); return m ? +m[1] : 1e9; };
+      const fresh = [...(YT.playlists[c.playlist] || []), ...named]
+        .filter((v) => !known.has(v.id) && !seen.has(v.id) && seen.add(v.id))
+        .sort((a, b) => num(a) - num(b));
       if (!fresh.length) continue;
       const counts = {};                                   // the course's most common topic
       for (const u of c.units) for (const l of u.lessons) for (const t of l.tags || []) counts[t] = (counts[t] || 0) + 1;
@@ -358,6 +364,7 @@
         <p class="muted">${esc(tr(c, "summary"))}</p>
         <p class="muted" style="font-size:15px">${ls.length} ${t.videos} · ${t.approxHours(hours(ls))} · ${t.recordings} ${esc(tr(c, "year"))} · <a href="${ytList(c.playlist)}" target="_blank" rel="noopener">${t.playlistYT}</a></p>
         ${langNote(c)}
+        ${HW_LIST.some((h) => h.course === c.id) ? `<div class="course-guides"><b>${EN ? "Homework" : "תרגילי בית"}:</b> ${HW_LIST.filter((h) => h.course === c.id).map((h) => `<a href="${P()}/hw/${h.id}">${esc(tr(h, "title"))}</a>`).join(" · ")}</div>` : ""}
         ${GUIDE_LIST.some((g) => g.course === c.id) ? `<div class="course-guides"><b>${G().guides}:</b> ${GUIDE_LIST.filter((g) => g.course === c.id).map((g) => `<a href="${P()}/guide/${g.id}">${esc(tr(g, "title"))}</a>`).join(" · ")}</div>` : ""}
       </div>
       <div class="wrap course-layout">
@@ -720,6 +727,56 @@ python ${esc(l.file)} --pluto    # ADALM-Pluto (TX→RX cable + 30 dB attenuator
       <p class="muted sim-note">${g.rxNote}</p>
     </div>`; };
 
+  const HW_LIST = window.ASSIGNMENTS || [];
+  pages.hw = (id) => {
+    const h = HW_LIST.find((x) => x.id === id);
+    if (!h) return pages.notfound();
+    const c = COURSES.find((x) => x.id === h.course);
+    const L = (o, k) => (EN ? o[k + "_en"] : o[k]) || o[k];
+    const tbl = (t) => `<div class="table-wrap"><table class="results hw-table" dir="ltr"><thead><tr>${t.head.map((x) => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((x, i) => i ? `<td>${esc(x)}</td>` : `<th>${esc(x)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    const img = (f) => `<a href="${h.dir}/${f}" target="_blank" rel="noopener"><img class="hw-img" src="${h.dir}/${f}" alt="" loading="lazy"></a>`;
+    const s = (he, en) => (EN ? en : he);
+    const due = L(h, "due");
+    return `
+      <div class="wrap page-head">
+        <div class="crumbs"><a href="${P()}/courses">${T().courses}</a>${c ? ` / <a href="${P()}/course/${c.id}">${esc(tr(c, "title"))}</a>` : ""}</div>
+        <h1>${esc(tr(h, "title"))}</h1>
+        <p class="muted">${esc(tr(h, "summary"))}</p>
+        <div class="guide-meta">${c ? `<span>${s("קורס", "Course")} ${esc(c.code)}</span>` : ""}<span>${h.questions.length} ${s("שאלות", "problems")}</span>${due ? `<span>${s("הגשה עד", "Due")}: <b>${esc(due)}</b></span>` : ""}
+          <a class="btn small" href="#hw-submit" data-goto="hw-submit">${s("להגשה ↓", "Submit ↓")}</a>
+          ${h.solution ? `<a class="btn small ghost" href="${h.dir}/${tr(h.solution, "file")}" target="_blank" rel="noopener">${s("הפתרון (PDF)", "Solution (PDF)")}</a>` : ""}</div>
+      </div>
+      <div class="wrap hw">
+        <p class="hw-intro">${L(h, "intro")}</p>
+        ${h.questions.map((q, i) => `
+          <section class="hw-q" id="q${i + 1}">
+            <h2><span class="hw-n">${i + 1}</span>${esc(tr(q, "h"))}</h2>
+            <p>${L(q, "body")}</p>
+            ${q.img ? img(q.img) : ""}
+            ${q.table ? (q.table2 ? `<h3>${s("דרישות המערכת", "System requirements")}</h3>` : "") + tbl(q.table) : ""}
+            ${q.video ? `<h3>${esc(tr(q.video, "h"))}</h3><video class="hw-img" controls preload="none" playsinline poster="${h.dir}/${q.video.poster}" src="${h.dir}/${q.video.file}"></video>` : ""}
+            ${q.img2 ? `<details class="hint"><summary>${s("מפת הקמפוס (תמונה)", "Campus map (image)")}</summary>${img(q.img2)}</details>` : ""}
+            ${q.table2 ? `<h3>${esc(tr(q.table2, "title"))}</h3>${tbl(q.table2)}` : ""}
+            ${q.links ? `<div class="hw-links"><b>${s("דפי נתונים של היצרן:", "Manufacturer datasheets:")}</b><ul>${q.links.map((l) => `<li><a href="${l.u}" target="_blank" rel="noopener" dir="ltr">${esc(l.t)} ↗</a></li>`).join("")}</ul>${q.links_note ? `<p class="hw-note">${L(q, "links_note")}</p>` : ""}</div>` : ""}
+            ${q.note ? `<p class="hw-note">${L(q, "note")}</p>` : ""}
+            <p><b>${s("נדרש:", "Required:")}</b></p>
+            <ol type="${q.items.length > 1 ? "a" : "1"}" class="hw-items">${L(q, "items").map((x) => `<li>${x}</li>`).join("")}</ol>
+          </section>`).join("")}
+        <section class="hw-submit" id="hw-submit">
+          <h2>${s("הגשת הפתרון", "Submit your solution")}</h2>
+          ${h.solution ? `<p>${s("מועד ההגשה עבר. ", "The deadline has passed. ")}<a href="${h.dir}/${tr(h.solution, "file")}" target="_blank" rel="noopener">${s("לפתרון המלא (PDF)", "Full solution (PDF)")}</a></p>` : `
+          <p class="muted">${s("ההגשה נשלחת ישירות למרצה ונשמרת רק אצלו. אף סטודנט אחר לא רואה אותה. אפשר להגיש שוב – ההגשה האחרונה היא הקובעת.", "Your submission goes directly to the lecturer and is stored only with him. No other student can see it. You may resubmit – the latest submission counts.")}</p>
+          <form id="hw-form" data-hw="${h.id}" novalidate>
+            <label>${s("תעודת זהות", "Student ID")}<input name="sid" inputmode="numeric" autocomplete="off" maxlength="9" required placeholder="123456782" dir="ltr"></label>
+            <label>${s("קבצים (PDF או תמונות, עד 25MB)", "Files (PDF or images, up to 25 MB)")}<input name="files" type="file" multiple required accept=".pdf,.jpg,.jpeg,.png,.heic,.doc,.docx,.zip,.m"></label>
+            <label>${s("הערה (לא חובה)", "Note (optional)")}<input name="note" maxlength="300" placeholder="${s("למשל: הגשה בזוג עם ת״ז …", "e.g. submitted in a pair with ID …")}"></label>
+            <button class="btn" type="submit">${s("שליחה", "Submit")}</button>
+            <p class="hw-status" role="status" aria-live="polite"></p>
+          </form>`}
+        </section>
+      </div>`;
+  };
+
   pages.guide = (id) => {
     const g = GUIDE_LIST.find((x) => x.id === id);
     if (!g) return pages.notfound();
@@ -970,7 +1027,7 @@ python ${esc(l.file)} --pluto    # ADALM-Pluto (TX→RX cable + 30 dB attenuator
   function renderMath() {
     if (window.renderMathInElement) {
       window.renderMathInElement(app, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false });
-    } else if (app.querySelector(".guide")) setTimeout(renderMath, 200);
+    } else if (app.querySelector(".guide, .hw")) setTimeout(renderMath, 200);
   }
 
   pages.rf = () => {
@@ -1047,7 +1104,7 @@ python ${esc(l.file)} --pluto    # ADALM-Pluto (TX→RX cable + 30 dB attenuator
   }
 
   /* ---------- router ---------- */
-  const navKey = { "": "home", courses: "courses", course: "courses", topics: "topics", topic: "topics", exam: "exam", lab: "lab", sdr: "lab", guide: "lab", rf: "lab", research: "research", projects: "projects", project: "projects", about: "about" };
+  const navKey = { "": "home", courses: "courses", course: "courses", topics: "topics", topic: "topics", exam: "exam", lab: "lab", sdr: "lab", guide: "lab", hw: "courses", rf: "lab", research: "research", projects: "projects", project: "projects", about: "about" };
 
   function render() {
     let raw = location.hash.replace(/^#\/?/, "");
@@ -1067,6 +1124,7 @@ python ${esc(l.file)} --pluto    # ADALM-Pluto (TX→RX cable + 30 dB attenuator
       case "lab": html = pages.lab(); break;
       case "sdr": html = pages.sdr(p1); break;
       case "guide": html = pages.guide(p1); break;
+      case "hw": html = pages.hw(p1); break;
       case "rf": html = pages.rf(); break;
       case "research": html = pages.research(); break;
       case "projects": html = pages.projects(); break;
@@ -1081,9 +1139,42 @@ python ${esc(l.file)} --pluto    # ADALM-Pluto (TX→RX cable + 30 dB attenuator
     wireVideo();
     wirePage();
     wireGuide();
+    wireHw();
     renderMath();
     if (!p2 && !(p0 === "exam" && p1)) window.scrollTo(0, 0);
     else if (window.innerWidth <= 960) document.getElementById("video")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function wireHw() {
+    app.querySelectorAll(".hw [data-goto], .guide-meta [data-goto]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); document.getElementById(b.dataset.goto)?.scrollIntoView({ behavior: "smooth" }); }));
+    const f = app.querySelector("#hw-form");
+    if (!f) return;
+    const st = f.querySelector(".hw-status");
+    const say = (he, en, cls) => { st.textContent = EN ? en : he; st.className = "hw-status " + (cls || ""); };
+    const validId = (id) => { if (!/^\d{5,9}$/.test(id)) return false; id = id.padStart(9, "0"); let sum = 0; for (let i = 0; i < 9; i++) { let n = +id[i] * ((i % 2) + 1); sum += n > 9 ? n - 9 : n; } return sum % 10 === 0; };
+    const b64 = (file) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = bad; r.readAsDataURL(file); });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sid = f.sid.value.replace(/\D/g, "");
+      const files = [...f.files.files];
+      if (!validId(sid)) return say("מספר תעודת הזהות אינו תקין.", "The ID number is not valid.", "err");
+      if (!files.length) return say("בחרו לפחות קובץ אחד.", "Choose at least one file.", "err");
+      if (files.reduce((a, x) => a + x.size, 0) > 25 * 1024 * 1024) return say("הקבצים גדולים מדי (מעל 25MB).", "Files are too large (over 25 MB).", "err");
+      if (!window.SUBMIT_URL) return say("ההגשה עדיין לא פתוחה.", "Submission is not open yet.", "err");
+      const btn = f.querySelector("button"); btn.disabled = true;
+      say("שולח…", "Sending…");
+      try {
+        const payload = { assignment: f.dataset.hw, studentId: sid, note: f.note.value, files: await Promise.all(files.map(async (x) => ({ name: x.name, type: x.type, data: await b64(x) }))) };
+        const r = await fetch(window.SUBMIT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+        const j = await r.json();
+        if (j.ok) { say(`ההגשה התקבלה ✓ (הגשה מס׳ ${j.count}). אישור: ${j.receipt}`, `Submission received ✓ (submission #${j.count}). Receipt: ${j.receipt}`, "ok"); f.reset(); }
+        else {
+          const m = { bad_id: ["מספר תעודת הזהות אינו תקין.", "Invalid ID number."], closed: ["ההגשה לתרגיל זה סגורה.", "Submission for this assignment is closed."], deadline: ["מועד ההגשה עבר.", "The deadline has passed."], too_big: ["הקבצים גדולים מדי.", "Files are too large."], bad_type: ["סוג קובץ לא נתמך.", "Unsupported file type."] }[j.error] || ["שגיאה בשליחה. נסו שוב.", "Error sending. Please try again."];
+          say(m[0], m[1], "err");
+        }
+      } catch (err) { say("שגיאת תקשורת. נסו שוב, ואם זה חוזר – שלחו למרצה במייל.", "Network error. Try again; if it persists, email the lecturer.", "err"); }
+      btn.disabled = false;
+    });
   }
 
   function wirePage() {
