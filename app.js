@@ -757,7 +757,7 @@ python ${esc(l.file)} --pluto    # ADALM-Pluto (TX→RX cable + 30 dB attenuator
             ${q.video ? `<h3>${esc(tr(q.video, "h"))}</h3><video class="hw-img" controls preload="none" playsinline poster="${h.dir}/${q.video.poster}" src="${h.dir}/${q.video.file}"></video>` : ""}
             ${q.img2 ? `<details class="hint"><summary>${s("מפת הקמפוס (תמונה)", "Campus map (image)")}</summary>${img(q.img2)}</details>` : ""}
             ${q.table2 ? `<h3>${esc(tr(q.table2, "title"))}</h3>${tbl(q.table2)}` : ""}
-            ${q.links ? `<div class="hw-links"><b>${s("דפי נתונים של היצרן:", "Manufacturer datasheets:")}</b><ul>${q.links.map((l) => `<li><a href="${l.u}" target="_blank" rel="noopener" dir="ltr">${esc(l.t)} ↗</a></li>`).join("")}</ul>${q.links_note ? `<p class="hw-note">${L(q, "links_note")}</p>` : ""}</div>` : ""}
+            ${q.links ? `<div class="hw-links"><b>${s("דפי נתונים של היצרן:", "Manufacturer datasheets:")}</b><ul>${q.links.map((l) => `<li><a href="${l.f ? `${h.dir}/${l.f}` : l.u}" target="_blank" rel="noopener" dir="ltr">${esc(l.t)} ↗</a></li>`).join("")}</ul>${q.links_src ? `<p class="muted" style="font-size:14px">${esc(L(q, "links_src"))}</p>` : ""}${q.links_note ? `<p class="hw-note">${L(q, "links_note")}</p>` : ""}</div>` : ""}
             ${q.note ? `<p class="hw-note">${L(q, "note")}</p>` : ""}
             <p><b>${s("נדרש:", "Required:")}</b></p>
             <ol type="${q.items.length > 1 ? "a" : "1"}" class="hw-items">${L(q, "items").map((x) => `<li>${x}</li>`).join("")}</ol>
