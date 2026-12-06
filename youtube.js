@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-YouTube על ידי tools/sync_youtube.py – לא לערוך ידנית. */
 window.YT_SYNC = {
- "updated": "2026-12-06T07:24Z",
+ "updated": "2026-12-06T17:49Z",
  "playlists": {
   "PLP3rzyCjo-mU3Vxopw3iN4Bzuh2Jdv55d": [
    {
@@ -262,39 +262,14 @@ window.YT_SYNC = {
   ],
   "PLd61vYISMuMc": [
    {
-    "id": "pTqeyvTr558",
-    "title": "Electronic and Optical Communication 7",
-    "dur": "52:08"
+    "id": "CAMb3RnO-sE",
+    "title": "Electronic and Optical Communication 1-2",
+    "dur": "1:26:58"
    },
    {
-    "id": "9cteNconjtI",
-    "title": "Electronic and Optical Communication 6",
-    "dur": "1:17:17"
-   },
-   {
-    "id": "9cteNconjtI",
-    "title": "Electronic and Optical Communication 6",
-    "dur": "1:17:17"
-   },
-   {
-    "id": "xv5eVN25AdU",
-    "title": "Electronic and Optical Communication 5",
-    "dur": "1:01:49"
-   },
-   {
-    "id": "xv5eVN25AdU",
-    "title": "Electronic and Optical Communication 5",
-    "dur": "1:01:49"
-   },
-   {
-    "id": "xv5eVN25AdU",
-    "title": "Electronic and Optical Communication 5",
-    "dur": "1:01:49"
-   },
-   {
-    "id": "rn2HyQ_zm7U",
-    "title": "Electronic and Optical Communication 4",
-    "dur": "1:35:20"
+    "id": "GH_eNR8ZaqY",
+    "title": null,
+    "dur": ""
    },
    {
     "id": "pyRX9WstwbM",
@@ -302,9 +277,29 @@ window.YT_SYNC = {
     "dur": "1:16:44"
    },
    {
-    "id": "CAMb3RnO-sE",
-    "title": "Electronic and Optical Communication 1-2",
-    "dur": "1:26:58"
+    "id": "rn2HyQ_zm7U",
+    "title": "Electronic and Optical Communication 4",
+    "dur": "1:35:20"
+   },
+   {
+    "id": "xv5eVN25AdU",
+    "title": "Electronic and Optical Communication 5",
+    "dur": "1:01:49"
+   },
+   {
+    "id": "9cteNconjtI",
+    "title": "Electronic and Optical Communication 6",
+    "dur": "1:17:17"
+   },
+   {
+    "id": "pTqeyvTr558",
+    "title": "Electronic and Optical Communication 7",
+    "dur": "52:08"
+   },
+   {
+    "id": "PmrvjfNLE2I",
+    "title": null,
+    "dur": ""
    }
   ]
  },
@@ -351,7 +346,7 @@ window.YT_SYNC = {
   },
   {
    "id": "8h2ZchzSu1U",
-   "title": "תורת האינפורמציה שיעור שני הופמן מורחב קנוני וlz77",
+   "title": "Information Theory Lesson Two Canonical Extended Hoffman and lz77",
    "dur": "50:15"
   },
   {
