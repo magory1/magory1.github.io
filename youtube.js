@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-YouTube על ידי tools/sync_youtube.py – לא לערוך ידנית. */
 window.YT_SYNC = {
- "updated": "2026-12-08T10:52Z",
+ "updated": "2026-12-08T23:30Z",
  "playlists": {
   "PLP3rzyCjo-mU3Vxopw3iN4Bzuh2Jdv55d": [
    {
@@ -305,6 +305,11 @@ window.YT_SYNC = {
  },
  "latest": [
   {
+   "id": "MnhhwBJJe40",
+   "title": "Nonlinear Effects in Optical Fibers – Part I Optical Kerr Effect and Self-Phase Modulation (SPM)",
+   "dur": "1:11:06"
+  },
+  {
    "id": "pTqeyvTr558",
    "title": "Electronic and Optical Communication 7",
    "dur": "52:08"
@@ -358,11 +363,6 @@ window.YT_SYNC = {
    "id": "G4ZznuSo6DM",
    "title": "Lab 7 - Antennas Laboratory 130833",
    "dur": "42:26"
-  },
-  {
-   "id": "mae1-t_TQWo",
-   "title": "Introduction to Overleaf and LaTeX",
-   "dur": "41:56"
   }
  ]
 };
