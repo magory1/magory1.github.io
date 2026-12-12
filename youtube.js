@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-YouTube על ידי tools/sync_youtube.py – לא לערוך ידנית. */
 window.YT_SYNC = {
- "updated": "2026-12-12T02:24Z",
+ "updated": "2026-12-12T18:00Z",
  "playlists": {
   "PLP3rzyCjo-mU3Vxopw3iN4Bzuh2Jdv55d": [
    {
@@ -201,7 +201,7 @@ window.YT_SYNC = {
   "PLP3rzyCjo-mXgbABHL8AuQu8VdVIBrAaN": [
    {
     "id": "Lrh-VBx49GQ",
-    "title": "Lesson One: Introduction to Matlev",
+    "title": "שיעור ראשון מבוא למטלב",
     "dur": "27:39"
    },
    {
@@ -211,17 +211,17 @@ window.YT_SYNC = {
    },
    {
     "id": "lVvEs3_2_CU",
-    "title": "Lesson Three: Signals and Systems Laboratory",
+    "title": "שיעור שלישי מעבדה באותות ומערכות",
     "dur": "44:47"
    },
    {
     "id": "UBb2xZs1csY",
-    "title": "Lesson 4 in the Signals and Systems Lab",
+    "title": "שיעור 4  במעבדה באותות ומערכות",
     "dur": "45:52"
    },
    {
     "id": "UBb2xZs1csY",
-    "title": "Lesson 4 in the Signals and Systems Lab",
+    "title": "שיעור 4  במעבדה באותות ומערכות",
     "dur": "45:52"
    },
    {
@@ -231,7 +231,7 @@ window.YT_SYNC = {
    },
    {
     "id": "WdDTA9Fu6Yg",
-    "title": "Signals and Systems Lab Class 6",
+    "title": "שיעור 6 מעבדה באותות ומערכות",
     "dur": "40:30"
    },
    {
@@ -251,7 +251,7 @@ window.YT_SYNC = {
    },
    {
     "id": "oZWPGdDM34M",
-    "title": "Lab 10: Connecting to an Oscilloscope and Practical Fourier Transform with an Oscilloscope",
+    "title": "lab 10 חיבור לסקופ והתמרת פוריה מעשית עם הסקופ",
     "dur": "29:16"
    },
    {
