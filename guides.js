@@ -6,6 +6,282 @@
  */
 window.GUIDES = [
   {
+    id: "sampling",
+    course: "comm-lab",
+    num: 6,
+    dir: "labs/sampling",
+    title: "מעבדה 6 – דגימה: מנייקוויסט ועד שמע אמיתי",
+    title_en: "Lab 6 – Sampling: from Nyquist to real sound",
+    summary: "דוגמים סינוס של ⁦1 Hz⁩ ברכבת פולסים (PAM) בקצבים של 10 עד ⁦1.5 Hz⁩, רואים את ההעתקים בספקטרום ואת הקיפול, ומשחזרים את האות במסנן Butterworth. במשימת הסיום דוגמים שמע אמיתי בחמש דרכים – ושומעים מה כל רכיב במערכת עושה.",
+    summary_en: "Sample a 1 Hz sine with a pulse train (PAM) at 10 down to 1.5 Hz, see the copies and the folding in the spectrum, and rebuild the signal with a Butterworth filter. In the final task you sample real sound in five ways – and hear what each part of the system does.",
+    time: "3 שעות", time_en: "3 hours",
+    tags: ["sampling", "fourier"],
+    goals: [
+      "לבחון את משפט הדגימה של נייקוויסט: לראות את ההעתקים של הספקטרום סביב כל כפולה של \\(f_s\\).",
+      "לממש מעגל דגימה (ZOH ורכבת פולסים, PAM) ומעגל שחזור (LPF והגבר) ב-MATLAB.",
+      "לנבא אילו קווים יופיעו בספקטרום בכל קצב דגימה – ולהסביר את הקיפול כשהקצב נמוך מדי.",
+      "להבין איך רוחב הפולס קובע את מעטפת ה-sinc של הספקטרום.",
+      "משימת סיום: לדגום שמע אמיתי בכמה דרכים, לשמוע את ההבדלים ולהמליץ על מערכת דגימה.",
+    ],
+    goals_en: [
+      "Test the Nyquist sampling theorem: see the copies of the spectrum around every multiple of \\(f_s\\).",
+      "Build a sampling circuit (ZOH and a pulse train, PAM) and a reconstruction circuit (LPF and gain) in MATLAB.",
+      "Predict which lines appear in the spectrum at each sampling rate – and explain the folding when the rate is too low.",
+      "Understand how the pulse width sets the sinc envelope of the spectrum.",
+      "Final task: sample real sound in several ways, hear the differences and recommend a sampling system.",
+    ],
+    equipment: ["מחשב עם MATLAB (R2020a ומעלה, בלי toolbox), עם מיקרופון", "אוזניות חוטיות (לא Bluetooth!)", "לא חובה: קובץ שיר (mp3 או wav) למשימת הסיום"],
+    equipment_en: ["A computer with MATLAB (R2020a or later, no toolbox), with a microphone", "Wired headphones (not Bluetooth!)", "Optional: a song file (mp3 or wav) for the final task"],
+    prepNote: "הכול בקובץ אחד: <code dir='ltr'>sampling_lab.m</code>. אפשר להריץ אותו בבית: חלק א׳ לא צריך מיקרופון בכלל, ובחלק ב׳ כותבים <code dir='ltr'>SRC = 'sim'</code> ומקבלים קול מסומלץ. לפני המעבדה מלאו את עמודת ה\"ניבוי\" בטבלה 1 ובחרו \\(f_c\\) והגבר לטבלה 2.",
+    prepNote_en: "Everything is in one file: <code>sampling_lab.m</code>. You can run it at home: Part A needs no microphone at all, and in Part B set <code>SRC = 'sim'</code> to get a simulated voice. Before the lab, fill in the \"predicted\" column of Table 1 and choose \\(f_c\\) and the gain for Table 2.",
+
+    theory: [
+      {
+        h: "משפט הדגימה", h_en: "The sampling theorem",
+        fig: "copies.png",
+        body: String.raw`<p>אם רוצים לדגום אות ולשחזר אותו, צריך לדגום בקצב גדול מפי שניים מרוחב הסרט שלו: \(f_s > 2B\).</p>
+<p>הדוגם ה"סטנדרטי" מכפיל את האות ברכבת דלתות במרחק \(T_s = 1/f_s\):</p>
+$$x_s(t) = x(t)\sum_{n=-\infty}^{\infty}\delta(t-nT_s) = \sum_{n=-\infty}^{\infty}x(nT_s)\,\delta(t-nT_s)$$
+<p>התמרת פורייה של רכבת דלתות במרחק \(T_s\) היא רכבת דלתות במרחק \(f_s\), בגובה \(f_s\). הכפלה בזמן היא קונבולוציה בתדר, ולכן:</p>
+$$X_s(f) = f_s\sum_{k=-\infty}^{\infty}X(f-kf_s)$$
+<p>הספקטרום של האות מוכפל ב-\(f_s\) וחוזר על עצמו כל \(f_s\). אם \(f_s > 2B\), ההעתקים לא נוגעים זה בזה ומסנן מעביר-נמוכים (LPF) מחזיר את האות המקורי (למעלה באיור). אם לא – הם עולים זה על זה, ואי אפשר לשחזר (למטה).</p>`,
+        body_en: String.raw`<p>To sample a signal and rebuild it, you must sample faster than twice its bandwidth: \(f_s > 2B\).</p>
+<p>The "standard" sampler multiplies the signal by a train of deltas spaced \(T_s = 1/f_s\):</p>
+$$x_s(t) = x(t)\sum_{n=-\infty}^{\infty}\delta(t-nT_s) = \sum_{n=-\infty}^{\infty}x(nT_s)\,\delta(t-nT_s)$$
+<p>The Fourier transform of a delta train spaced \(T_s\) is a delta train spaced \(f_s\), of height \(f_s\). Multiplying in time is convolving in frequency, so:</p>
+$$X_s(f) = f_s\sum_{k=-\infty}^{\infty}X(f-kf_s)$$
+<p>The signal's spectrum is multiplied by \(f_s\) and repeats every \(f_s\). If \(f_s > 2B\), the copies do not touch and a low-pass filter (LPF) gives back the original signal (top of the figure). If not – they overlap, and the signal cannot be rebuilt (bottom).</p>`,
+      },
+      {
+        h: "איך מממשים דוגם: ZOH ורכבת פולסים (PAM)", h_en: "How to build a sampler: ZOH and a pulse train (PAM)",
+        fig: "pam.png", fig2: "block.svg",
+        body: String.raw`<p>דלתא אמיתית אי אפשר לייצר, ולכן משתמשים ב<b>רכבת פולסים צרים</b>: רוחב 5% מ-\(T_s\), וגובה שנבחר כך ש<b>השטח של כל פולס יהיה 1</b> – כמו דלתא:</p>
+$$\text{גובה} = \frac{1}{\tau} = \frac{f_s}{0.05}$$
+<p>אם רק מכפילים את האות בפולס, ראש הפולס "עוקב" אחרי האות. בשיטת השידור <b>PAM</b> (Pulse Amplitude Modulation) רוצים פולס שטוח בגובה הדגימה. לכן מוסיפים לפני ההכפלה <b>ZOH</b> (Zero Order Hold), ש"מחזיק" כל דגימה עד הדגימה הבאה – זה הקו המקווקו באיור.</p>
+<p>זה המעגל של איור 4 במדריך המקורי. בסקריפט כל המעגל הוא פונקציה אחת: <code dir="ltr">pam_sample</code>.</p>`,
+        body_en: String.raw`<p>A real delta cannot be made, so we use a <b>train of narrow pulses</b>: width 5% of \(T_s\), and a height chosen so that <b>each pulse has area 1</b> – like a delta:</p>
+$$\text{height} = \frac{1}{\tau} = \frac{f_s}{0.05}$$
+<p>If you only multiply the signal by the pulse, the top of the pulse "follows" the signal. In <b>PAM</b> (Pulse Amplitude Modulation) we want a flat pulse at the sample's height. So before the multiplication we add a <b>ZOH</b> (Zero Order Hold), which "holds" each sample until the next one – the dashed line in the figure.</p>
+<p>This is the circuit of Figure 4 in the original guide. In the script the whole circuit is one function: <code>pam_sample</code>.</p>`,
+      },
+      {
+        h: "מה רואים בספקטרום", h_en: "What you see in the spectrum",
+        fig: "lines_theory.png",
+        body: String.raw`<p>לסינוס של \(f_m\) = ⁦1 Hz⁩ יש קו אחד. אחרי הדגימה יש קווים ב:</p>
+$$f = k f_s \pm f_m, \qquad k = 0, 1, 2, \dots$$
+<p>הגובה של כל קו בערך \(f_s \cdot A\) (השטח של הפולס הוא 1, ויש \(f_s\) פולסים בשנייה). כיוון שהפולס אינו דלתא אלא מלבן ברוחב \(\tau\), הקווים יורדים לאט לפי מעטפת:</p>
+$$\left|\text{sinc}(f\tau)\right| = \left|\frac{\sin(\pi f \tau)}{\pi f \tau}\right| \quad\Rightarrow\quad \text{האפס הראשון ב-}\ f = 1/\tau$$
+<p>ב-\(f_s\) = ⁦4 Hz⁩ הקו הראשון הוא ⁦1 Hz⁩ – האות עצמו. ב-\(f_s\) = ⁦1.5 Hz⁩ מופיע קו ב-⁦0.5 Hz⁩ (\(1.5 - 1\)), <b>מתחת</b> לאות: זה הקיפול (אדום באיור).</p>`,
+        body_en: String.raw`<p>A sine of \(f_m\) = 1 Hz has one line. After sampling there are lines at:</p>
+$$f = k f_s \pm f_m, \qquad k = 0, 1, 2, \dots$$
+<p>The height of each line is about \(f_s \cdot A\) (each pulse has area 1, and there are \(f_s\) pulses a second). Since the pulse is not a delta but a rectangle of width \(\tau\), the lines slowly drop along an envelope:</p>
+$$\left|\text{sinc}(f\tau)\right| = \left|\frac{\sin(\pi f \tau)}{\pi f \tau}\right| \quad\Rightarrow\quad \text{first zero at } f = 1/\tau$$
+<p>At \(f_s\) = 4 Hz the first line is 1 Hz – the signal itself. At \(f_s\) = 1.5 Hz a line appears at 0.5 Hz (\(1.5 - 1\)), <b>below</b> the signal: that is the folding (red in the figure).</p>`,
+      },
+      {
+        h: "קיפול, שחזור ומסנן נגד קיפול", h_en: "Aliasing, reconstruction and the anti-aliasing filter",
+        fig: "same_samples.png",
+        body: String.raw`<p>באיור: ב-\(f_s\) = ⁦1.5 Hz⁩, סינוס של ⁦1 Hz⁩ וסינוס של ⁦0.5 Hz⁩ נותנים <b>בדיוק אותן דגימות</b>. מהדגימות אין שום דרך לדעת מי מהם היה – והמסנן ישחזר ⁦0.5 Hz⁩.</p>
+<p><b>שחזור:</b> מעבירים את האות הדגום ב-LPF שמשאיר את ההעתק שסביב 0 ומוריד את כל השאר. תדר הברך צריך להיות בין \(f_m\) לבין ההעתק הבא, \(f_s - f_m\). כיוון שההעתק מוכפל ב-\(f_s\), צריך אחרי המסנן הגבר של \(1/f_s\).</p>
+<p><b>מסנן נגד קיפול (anti-aliasing):</b> אחרי שתדר התקפל, שום מסנן לא יכול להפריד אותו מהאות. לכן מסננים <b>לפני</b> הדגימה ומורידים כל מה שמעל \(f_s/2\). מסנן אמיתי לא חותך בחדות, וגם לא דוגמים מ-\(-\infty\) עד \(\infty\) – לכן בפועל תמיד דוגמים מהר מקצב נייקוויסט: טלפון – דיבור עד ⁦3.4 kHz⁩ ב-⁦8 kHz⁩; ‏CD – עד ⁦20 kHz⁩ ב-⁦44.1 kHz⁩.</p>`,
+        body_en: String.raw`<p>In the figure: at \(f_s\) = 1.5 Hz, a 1 Hz sine and a 0.5 Hz sine give <b>exactly the same samples</b>. The samples cannot tell which one was there – and the filter will rebuild 0.5 Hz.</p>
+<p><b>Reconstruction:</b> pass the sampled signal through an LPF that keeps the copy around 0 and removes all the others. The cutoff must lie between \(f_m\) and the next copy, \(f_s - f_m\). Since the copy is multiplied by \(f_s\), you need a gain of \(1/f_s\) after the filter.</p>
+<p><b>Anti-aliasing filter:</b> once a frequency has folded, no filter can separate it from the signal. So you filter <b>before</b> sampling and remove everything above \(f_s/2\). A real filter does not cut sharply, and we never sample from \(-\infty\) to \(\infty\) – so in practice we always sample faster than the Nyquist rate: telephone – speech up to 3.4 kHz at 8 kHz; CD – up to 20 kHz at 44.1 kHz.</p>`,
+      },
+      {
+        h: "משימת הסיום: שמע אמיתי בחמש דרכים", h_en: "The final task: real sound in five ways",
+        fig: "chain.svg", fig2: "ways.svg",
+        body: String.raw`<p>המיקרופון במחשב הוא מערכת דגימה שלמה: מסנן, ADC שדוגם ב-⁦48 kHz⁩, ובצד השני DAC ומסנן. ההקלטה ב-⁦48 kHz⁩ היא "האמת" שלנו, ומתוכה דוגמים שוב לאט יותר: כל דגימה \(M\)-ית, \(f_s = 48000/M\).</p>
+<p>חמש הדרכים בטבלה מוסיפות כל פעם רכיב אחד: מסנן שחזור, מסנן נגד קיפול, ו-ZOH (הפולס השטוח של PAM) במקום פולסים צרים. דרך 5 היא מה שכרטיס קול אמיתי עושה. מקשיבים לכל אחת, ומחליטים מה כל רכיב תורם – בעין (בספקטרום) ובאוזן.</p>`,
+        body_en: String.raw`<p>The microphone in your computer is a complete sampling system: a filter, an ADC sampling at 48 kHz, and on the other side a DAC and a filter. The 48 kHz recording is our "truth", and from it we sample again, more slowly: every \(M\)-th sample, \(f_s = 48000/M\).</p>
+<p>The five ways in the table add one part each time: a reconstruction filter, an anti-aliasing filter, and a ZOH (the flat PAM pulse) instead of narrow pulses. Way 5 is what a real sound card does. Listen to each one, and decide what each part contributes – by eye (in the spectrum) and by ear.</p>`,
+      },
+    ],
+
+    instruments: [
+      { h: "הרצה לפי סעיפים", h_en: "Running section by section",
+        body: "הקובץ sampling_lab.m מחולק ל-8 סעיפים שמתחילים ב-%%. עומדים בתוך סעיף ולוחצים Ctrl+Enter (ב-Mac: Cmd+Enter). בראש כל סעיף יש שורה או שתיים שמשנים (fs, Pw, fcRec, fsNew, SRC) – לא נוגעים בשאר. כל איור נשמר לבד כ-PNG בתיקייה.",
+        body_en: "The file sampling_lab.m is split into 8 sections that start with %%. Put the cursor inside a section and press Ctrl+Enter (Mac: Cmd+Enter). Each section starts with one or two lines you change (fs, Pw, fcRec, fsNew, SRC) – leave the rest alone. Every figure is saved by itself as a PNG in the folder." },
+      { h: "סעיף 4 נותן שגיאה", h_en: "Section 4 gives an error",
+        body: "בכוונה: fcRec ו-Grec ריקים, ואתם צריכים לבחור אותם (שאלת הכנה 4). כתבו את הערכים בשורות המסומנות ב-<-- והריצו שוב.",
+        body_en: "On purpose: fcRec and Grec are empty, and you must choose them (preparation question 4). Write your values on the lines marked <-- and run again." },
+      { h: "למה Fa = 10000 ו-T = 10?", h_en: "Why Fa = 10000 and T = 10?",
+        body: "Fa הוא צעד הזמן של הסימולציה – ה\"אנלוגי\". כדי לראות ספקטרום עד 500 Hz צריך Fa של 1000 לפחות, אבל פולס של 1% ב-10 Hz נמשך רק 1 ms, ולכן לוקחים 10000 (10 נקודות בפולס). זמן הריצה T קובע את הרזולוציה בתדר: 1/T = 0.1 Hz, ומספיק כדי להפריד בין 0.5 ל-1 Hz.",
+        body_en: "Fa is the simulation's time step – the \"analog\" one. To see the spectrum up to 500 Hz you need Fa of at least 1000, but a 1% pulse at 10 Hz lasts only 1 ms, so we take 10000 (10 points per pulse). The run time T sets the frequency resolution: 1/T = 0.1 Hz, enough to separate 0.5 from 1 Hz." },
+      { h: "המיקרופון לא עובד", h_en: "The microphone does not work",
+        body: "Mac: הגדרות מערכת ← פרטיות ואבטחה ← מיקרופון ← לאשר את MATLAB ולהפעיל אותו מחדש. Windows: הגדרות ← פרטיות ← מיקרופון ← לאפשר לאפליקציות שולחניות. סגרו Zoom ו-Teams. אל תשתמשו באוזניות Bluetooth עם מיקרופון – הן דוגמות ב-8 או 16 kHz בלבד. בלי מיקרופון: SRC = 'sim' או קובץ שיר.",
+        body_en: "Mac: System Settings → Privacy & Security → Microphone → allow MATLAB and restart it. Windows: Settings → Privacy → Microphone → allow desktop apps. Close Zoom and Teams. Do not use Bluetooth headphones with a microphone – they sample at only 8 or 16 kHz. No microphone: SRC = 'sim' or a song file." },
+    ],
+
+    prep: [
+      { q: "הוכיחו מתמטית את משפט הדגימה של נייקוויסט לפי הרקע למעלה (כפי שעשינו בשיעור): מצאו את טור פורייה של רכבת הדלתות, את התמרת פורייה שלה, ואת הספקטרום של האות הדגום.",
+        q_en: "Prove the Nyquist sampling theorem mathematically, following the background above (as we did in class): find the Fourier series of the delta train, its Fourier transform, and the spectrum of the sampled signal.", items: [], items_en: [] },
+      { q: "מדוע בלתי אפשרי לדגום אות בעל אורך סופי ולעמוד בתנאים של משפט הדגימה?",
+        q_en: "Why is it impossible to sample a signal of finite length and meet the conditions of the sampling theorem?", items: [], items_en: [] },
+      { q: "סינוס של ⁦1 Hz⁩ נדגם ב-\\(f_s\\) = 10, 4, 3, 2 ו-⁦1.5 Hz⁩. לכל קצב: אילו קווים יופיעו בספקטרום בתחום ⁦0–10 Hz⁩? כתבו בעמודת ה\"ניבוי\" בטבלה 1. מה מיוחד ב-⁦2 Hz⁩ כשהסינוס מתחיל מאפס?",
+        q_en: "A 1 Hz sine is sampled at \\(f_s\\) = 10, 4, 3, 2 and 1.5 Hz. For each rate: which lines will appear in the spectrum within 0–10 Hz? Write them in the \"predicted\" column of Table 1. What is special about 2 Hz when the sine starts at zero?", items: [], items_en: [] },
+      { q: "שחזור ב-\\(f_s\\) = ⁦4 Hz⁩ עם Butterworth מסדר 8: איזה תדר ברך תבחרו, ולמה? מה צריך להיות ההגבר אחרי המסנן, ולמה? כתבו בטבלה 2.",
+        q_en: "Reconstruction at \\(f_s\\) = 4 Hz with an 8th-order Butterworth: which cutoff will you choose, and why? What must the gain after the filter be, and why? Write them in Table 2.", items: [], items_en: [] },
+      { q: "ב-\\(f_s\\) = ⁦10 Hz⁩: מה רוחב הפולס \\(\\tau\\) ב-5% וב-1%? באיזה תדר יהיה האפס הראשון של מעטפת ה-sinc בכל מקרה?",
+        q_en: "At \\(f_s\\) = 10 Hz: what is the pulse width \\(\\tau\\) at 5% and at 1%? At which frequency is the first zero of the sinc envelope in each case?", items: [], items_en: [] },
+      { q: "משימת הסיום: דיבור בטלפון הוא עד ⁦3.4 kHz⁩. איזה \\(f_s\\) תבחרו? הסתכלו בחמש הדרכים באיור: איזו לדעתכם תישמע הכי טוב ב-⁦4 kHz⁩, ואיזו הכי גרוע? למה?",
+        q_en: "Final task: telephone speech goes up to 3.4 kHz. Which \\(f_s\\) will you choose? Look at the five ways in the figure: which one do you think will sound best at 4 kHz, and which worst? Why?", items: [], items_en: [] },
+    ],
+
+    parts: [
+      {
+        title: "חלק 1 – דגימה ב-⁦10 Hz⁩ (20 דק׳)", title_en: "Part 1 – Sampling at 10 Hz (20 min)",
+        goal: "מריצים את המעגל של איור 4 בקצב גבוה, ומבינים את התמונה הכללית של הספקטרום.", goal_en: "Run the circuit of Figure 4 at a high rate, and understand the overall picture of the spectrum.",
+        diagram: "block.svg",
+        steps: [
+          { do: "פתחו את sampling_lab.m והריצו את סעיף 1. רשמו בדוח את הפרמטרים: \\(f_m\\), ‏A, ‏T, ‏Fa.", do_en: "Open sampling_lab.m and run section 1. Write the parameters in your report: \\(f_m\\), A, T, Fa.",
+            set: [["fm, A", "1 Hz, 1 V", "1 Hz, 1 V"], ["T", "10 s → Δf = 0.1 Hz", "10 s → Δf = 0.1 Hz"], ["Fa", "10000", "10000"]],
+            q: ["מה הרזולוציה בתדר, ולמה בחרנו זמן ריצה של 10 שניות?"], q_en: ["What is the frequency resolution, and why did we choose a run time of 10 seconds?"] },
+          { do: "הריצו את סעיף 2. למעלה: הסינוס (שחור), ה-ZOH (כחול) והפולסים (אדום). באמצע: הספקטרום עד ⁦500 Hz⁩ בלי תקריב. למטה: תקריב ⁦0–30 Hz⁩. MATLAB מדפיס את הקווים.", do_en: "Run section 2. Top: the sine (black), the ZOH (blue) and the pulses (red). Middle: the spectrum up to 500 Hz with no zoom. Bottom: zoom on 0–30 Hz. MATLAB prints the lines.",
+            set: [["fs", "10 Hz", "10 Hz"], ["Pw", "5 %", "5 %"]],
+            fig: [1], table: "lines",
+            q: ["הסבירו מדוע התמונה הכללית של הספקטרום נראית כך: איפה הקווים, למה הם בזוגות, ומה קובע את הגובה שלהם?", "באיזה תדר המעטפת מתאפסת? השוו לשאלת הכנה 5."], q_en: ["Explain why the overall picture of the spectrum looks like this: where are the lines, why do they come in pairs, and what sets their height?", "At which frequency does the envelope reach zero? Compare with preparation question 5."] },
+        ],
+      },
+      {
+        title: "חלק 2 – מורידים את קצב הדגימה (30 דק׳)", title_en: "Part 2 – Lowering the sampling rate (30 min)",
+        goal: "אותו סינוס ב-4, 3, 2 ו-⁦1.5 Hz⁩. בודקים את הניבוי שלכם מטבלה 1.", goal_en: "The same sine at 4, 3, 2 and 1.5 Hz. Check your prediction from Table 1.",
+        diagram: "lines_theory.png",
+        steps: [
+          { do: "הריצו את סעיף 3. משמאל – הדגימות על הסינוס; מימין – הספקטרום בתקריב ⁦0–10 Hz⁩. מלאו את טבלה 1 מהקווים ש-MATLAB הדפיס.", do_en: "Run section 3. Left – the samples on the sine; right – the spectrum zoomed to 0–10 Hz. Fill in Table 1 from the lines MATLAB printed.",
+            set: [["fsList", "[4 3 2 1.5]", "[4 3 2 1.5]"]],
+            fig: [2], table: "lines",
+            q: ["הסבירו מדוע רואים את התדרים שרואים בספקטרום עבור ⁦4 Hz⁩.", "מה קרה ב-⁦2 Hz⁩? (שימו לב לסקלה של הציור ולמיקום הדגימות)", "הסבירו מדוע רואים את התדרים שרואים ב-⁦1.5 Hz⁩. איזה קו הוא \"שקר\"?"], q_en: ["Explain why you see the frequencies you see in the spectrum at 4 Hz.", "What happened at 2 Hz? (look at the scale of the plot and where the samples are)", "Explain why you see the frequencies you see at 1.5 Hz. Which line is a \"lie\"?"] },
+        ],
+      },
+      {
+        title: "חלק 3 – שחזור האות האנלוגי (30 דק׳)", title_en: "Part 3 – Rebuilding the analog signal (30 min)",
+        goal: "מחברים לאות הדגום LPF מסוג Butterworth מסדר 8 והגבר, ובודקים אם הסינוס חזר.", goal_en: "Connect an 8th-order Butterworth LPF and a gain to the sampled signal, and check whether the sine came back.",
+        steps: [
+          { do: "בסעיף 4 כתבו את תדר הברך ואת ההגבר שבחרתם (שאלת הכנה 4) והריצו עם fs = 4. MATLAB מדפיס את התדר והאמפליטודה של האות המשוחזר.", do_en: "In section 4 write the cutoff and the gain you chose (preparation question 4) and run it with fs = 4. MATLAB prints the frequency and amplitude of the rebuilt signal.",
+            set: [["fs", "4 Hz", "4 Hz"], ["fcRec, Grec", "הבחירה שלכם", "your choice"], ["Nrec", "8", "8"]],
+            fig: [3], table: "rebuild",
+            q: ["מהו תדר הברך שקבעתם? הסבירו מדוע.", "מה צריך להיות ההגבר? הסבירו מדוע. האם האמפליטודה שנמדדה יצאה ⁦1 V⁩?", "תארו מה רואים: האם האות המשוחזר זהה למקור? מאיפה ההשהיה?"], q_en: ["Which cutoff did you set? Explain why.", "What must the gain be? Explain why. Did the measured amplitude come out 1 V?", "Describe what you see: is the rebuilt signal the same as the original? Where does the delay come from?"] },
+          { do: "שנו ל-fs = 1.5 (בלי לשנות את המסנן) והריצו שוב.", do_en: "Change to fs = 1.5 (without changing the filter) and run again.",
+            set: [["fs", "1.5 Hz", "1.5 Hz"]],
+            fig: [4], table: "rebuild",
+            q: ["תארו מה רואים ומדוע. איזה תדר יצא? האם אפשר לבחור מסנן אחר שיחזיר את ⁦1 Hz⁩?"], q_en: ["Describe what you see and why. Which frequency came out? Could another filter bring back 1 Hz?"] },
+        ],
+      },
+      {
+        title: "חלק 4 – רוחב הפולס (15 דק׳)", title_en: "Part 4 – The pulse width (15 min)",
+        goal: "חוזרים ל-⁦10 Hz⁩, אבל עם פולס של 1% במקום 5%.", goal_en: "Back to 10 Hz, but with a 1% pulse instead of 5%.",
+        steps: [
+          { do: "הריצו את סעיף 5. הוא מצייר את הספקטרום ללא תקריב לשני רוחבי הפולס, עם המעטפות.", do_en: "Run section 5. It draws the spectrum with no zoom for both pulse widths, with the envelopes.",
+            set: [["fs", "10 Hz", "10 Hz"], ["Pw", "5 % · 1 %", "5 % · 1 %"]],
+            fig: [5],
+            q: ["הסבירו את ההבדל בין שני הספקטרומים. איפה האפס הראשון של כל מעטפת? השוו לשאלת הכנה 5.", "איזה פולס קרוב יותר לדלתא? מה המחיר שלו בעולם האמיתי?"], q_en: ["Explain the difference between the two spectra. Where is the first zero of each envelope? Compare with preparation question 5.", "Which pulse is closer to a delta? What does it cost in the real world?"] },
+        ],
+      },
+      {
+        title: "חלק 5 – משימת סיום: דוגמים שמע אמיתי בחמש דרכים (60 דק׳)", title_en: "Part 5 – Final task: sampling real sound in five ways (60 min)",
+        goal: "מקליטים משפט (או טוענים שיר), דוגמים אותו בחמש דרכים ובשלושה קצבים, מקשיבים ומדרגים – ובסוף ממליצים על מערכת דגימה.", goal_en: "Record a sentence (or load a song), sample it in five ways and at three rates, listen and grade – and finally recommend a sampling system.",
+        diagram: "ways.svg",
+        steps: [
+          { do: "הריצו את סעיף 6. במשך 4 השניות אמרו משפט שלם (למשל השם ומספר הזהות). MATLAB מדפיס מתחת לאיזה תדר נמצא 99% מההספק, ומשמיע את ההקלטה.", do_en: "Run section 6. During the 4 seconds say a full sentence (for example your name and ID). MATLAB prints below which frequency 99% of the power lies, and plays the recording.",
+            set: [["SRC", "'mic'  ·  או 'song.mp3'  ·  או 'sim'", "'mic'  ·  or 'song.mp3'  ·  or 'sim'"]],
+            fig: [6],
+            q: ["מתחת לאיזה תדר נמצא 99% מההספק? לפי נייקוויסט, מה ה-\\(f_s\\) המינימלי?"], q_en: ["Below which frequency is 99% of the power? According to Nyquist, what is the minimum \\(f_s\\)?"] },
+          { do: "הריצו את סעיף 7 עם fsNew = 8000. הוא מצייר חמישה ספקטרומים ומשמיע את חמש הדרכים לפי הסדר (גם שומר כל אחת כקובץ wav). הקשיבו באוזניות ותנו ציון 1–5 לכל דרך בטבלה 3.", do_en: "Run section 7 with fsNew = 8000. It draws five spectra and plays the five ways in order (it also saves each one as a wav file). Listen with headphones and grade each way 1–5 in Table 3.",
+            set: [["fsNew", "8000", "8000"]],
+            fig: [7], table: "ways",
+            q: ["בדרך 1: מה רואים בספקטרום מעל \\(f_s/2\\), ואיך זה נשמע?", "דרך 4 (מדרגות): איפה האפסים בספקטרום? השוו למעטפת ה-sinc מחלק 4."], q_en: ["Way 1: what do you see in the spectrum above \\(f_s/2\\), and how does it sound?", "Way 4 (staircase): where are the zeros in the spectrum? Compare with the sinc envelope from Part 4."] },
+          { do: "חזרו על סעיף 7 עם fsNew = 4000, ואחר כך עם קצב שאתם בוחרים (מחלק של 48000: 6000, 12000, 16000…).", do_en: "Repeat section 7 with fsNew = 4000, and then with a rate you choose (a divisor of 48000: 6000, 12000, 16000…).",
+            set: [["fsNew", "4000 · הבחירה שלכם", "4000 · your choice"]],
+            fig: [8], table: "ways",
+            q: ["ב-⁦4 kHz⁩: מה ההבדל בין דרך 2 לדרך 3? מה המסנן נגד הקיפול הציל?", "מה הקצב הנמוך ביותר שבו דרך 5 עוד מובנת לגמרי?", "ההמלצה שלכם: איזו מערכת (דרך וקצב) לדיבור? ולשיר? נמקו בעזרת הספקטרום ומה ששמעתם."], q_en: ["At 4 kHz: what is the difference between way 2 and way 3? What did the anti-aliasing filter save?", "What is the lowest rate at which way 5 is still fully clear?", "Your recommendation: which system (way and rate) for speech? And for a song? Justify with the spectrum and what you heard."] },
+          { do: "בונוס: הריצו את סעיף 8 – צפצוף שעולה מ-⁦100 Hz⁩ ל-⁦12 kHz⁩, נדגם ב-⁦8 kHz⁩ בלי מסנן נגד קיפול.", do_en: "Bonus: run section 8 – a beep rising from 100 Hz to 12 kHz, sampled at 8 kHz with no anti-aliasing filter.",
+            q: ["מה שמעתם? כמה פעמים הצליל \"מחליף כיוון\", ובאילו תדרים?"], q_en: ["What did you hear? How many times does the sound \"change direction\", and at which frequencies?"] },
+        ],
+      },
+    ],
+
+    figRules: ["כל איור ממוספר ועם כיתוב: מה רואים, ובאיזה \\(f_s\\) ורוחב פולס.", "הסקריפט שומר את האיורים כ-PNG בתיקייה שלכם – משתמשים בהם כמו שהם.", "ליד כל איור: משפט אחד עם מספר (תדר, גובה קו, קצב)."],
+    figRules_en: ["Every figure is numbered and has a caption: what it shows, and at which \\(f_s\\) and pulse width.", "The script saves the figures as PNG in your folder – use them as they are.", "Next to every figure: one sentence with a number (frequency, line height, rate)."],
+    figures: [
+      { n: 1, part: 1, kind: "graph", t: "דגימה ב-⁦10 Hz⁩, ללא תקריב", t_en: "Sampling at 10 Hz, no zoom", set: "A_spectrum_fs10_pw5.png",
+        show: "הדגימות בזמן, הספקטרום עד ⁦500 Hz⁩ עם מעטפת ה-sinc, ותקריב.", show_en: "The samples in time, the spectrum up to 500 Hz with the sinc envelope, and a zoom.", check: "קווים ב-\\(kf_s \\pm 1\\), אפס ראשון ב-\\(1/\\tau\\).", check_en: "Lines at \\(kf_s \\pm 1\\), first zero at \\(1/\\tau\\)." },
+      { n: 2, part: 2, kind: "graph", t: "4, 3, 2 ו-⁦1.5 Hz⁩ בתקריב ⁦0–10 Hz⁩", t_en: "4, 3, 2 and 1.5 Hz zoomed to 0–10 Hz", set: "A_lower_fs.png",
+        show: "הדגימות והספקטרום לכל קצב.", show_en: "The samples and the spectrum at each rate.", check: "הקווים מול הניבוי בטבלה 1.", check_en: "The lines versus the prediction in Table 1." },
+      { n: 3, part: 3, kind: "graph", t: "שחזור ב-⁦4 Hz⁩", t_en: "Reconstruction at 4 Hz", set: "A_rebuilt_fs4.png",
+        show: "המקור והאות המשוחזר על אותו ציר.", show_en: "The original and the rebuilt signal on the same axis.", check: "תדר ⁦1 Hz⁩, אמפליטודה ⁦1 V⁩.", check_en: "Frequency 1 Hz, amplitude 1 V." },
+      { n: 4, part: 3, kind: "graph", t: "שחזור ב-⁦1.5 Hz⁩", t_en: "Reconstruction at 1.5 Hz", set: "A_rebuilt_fs1.5.png",
+        show: "האות המשוחזר כשיש קיפול.", show_en: "The rebuilt signal when there is aliasing.", check: "איזה תדר יצא, ולמה.", check_en: "Which frequency came out, and why." },
+      { n: 5, part: 4, kind: "graph", t: "רוחב פולס 5% מול 1%", t_en: "Pulse width 5% versus 1%", set: "A_pulse_width.png",
+        show: "שני הספקטרומים ושתי המעטפות, ללא תקריב.", show_en: "Both spectra and both envelopes, no zoom.", check: "מיקום האפס הראשון של כל מעטפת.", check_en: "Where each envelope's first zero is." },
+      { n: 6, part: 5, kind: "graph", t: "השמע שלכם ב-⁦48 kHz⁩", t_en: "Your sound at 48 kHz", set: "B_sound.png",
+        show: "ספקטרום עם קו ה-99%, וספקטרוגרמה.", show_en: "Spectrum with the 99% line, and a spectrogram.", check: "ה-\\(f_s\\) המינימלי לפי נייקוויסט.", check_en: "The minimum \\(f_s\\) according to Nyquist." },
+      { n: 7, part: 5, kind: "graph", t: "חמש הדרכים ב-⁦8 kHz⁩", t_en: "The five ways at 8 kHz", set: "B_five_ways_fs8000.png",
+        show: "חמישה ספקטרומים זה מתחת לזה.", show_en: "Five spectra one under the other.", check: "ההעתקים, הקיפול ואפסי ה-sinc.", check_en: "The copies, the folding and the sinc zeros." },
+      { n: 8, part: 5, kind: "graph", t: "חמש הדרכים ב-⁦4 kHz⁩", t_en: "The five ways at 4 kHz", set: "B_five_ways_fs4000.png",
+        show: "כמו איור 7.", show_en: "As in Figure 7.", check: "מה השתנה מ-⁦8 kHz⁩.", check_en: "What changed from 8 kHz." },
+    ],
+
+    tables: [
+      { id: "lines", title: "טבלה 1 – הקווים בספקטרום, ⁦0–10 Hz⁩", title_en: "Table 1 – the lines in the spectrum, 0–10 Hz",
+        lead: "את עמודת הניבוי ממלאים בבית (שאלת הכנה 3). את השאר – מסעיפים 2 ו-3. נשמר בדפדפן; אפשר להוריד כ-CSV.", lead_en: "Fill in the predicted column at home (preparation question 3). The rest – from sections 2 and 3. Saved in your browser; download as CSV.",
+        rowHead: ["fs [Hz]", "fs [Hz]"],
+        cols: [["ניבוי: קווים [Hz]", "Predicted: lines [Hz]", "text"], ["נמדד: קווים [Hz]", "Measured: lines [Hz]", "text"], ["גובה הקו הראשון", "Height of the first line", "num"]],
+        rows: [["10", "10"], ["4", "4"], ["3", "3"], ["2", "2"], ["1.5", "1.5"]] },
+      { id: "rebuild", title: "טבלה 2 – שחזור", title_en: "Table 2 – reconstruction",
+        lead: "מסעיף 4. ‏fc וההגבר – הבחירה שלכם.", lead_en: "From section 4. fc and the gain – your choice.",
+        rowHead: ["fs [Hz]", "fs [Hz]"],
+        cols: [["fc [Hz]", "fc [Hz]", "num"], ["הגבר", "Gain", "num"], ["תדר משוחזר [Hz]", "Rebuilt freq [Hz]", "num"], ["אמפליטודה [V]", "Amplitude [V]", "num"]],
+        rows: [["4", "4"], ["1.5", "1.5"]] },
+      { id: "ways", title: "טבלה 3 – חמש הדרכים: ציון 1 (גרוע) עד 5 (כמו המקור)", title_en: "Table 3 – the five ways: grade 1 (bad) to 5 (like the original)",
+        lead: "מסעיף 7. בעמודה האחרונה: מה שמעתם במילה או שתיים (רעש, צליל מתכתי, עמום, ברור…).", lead_en: "From section 7. In the last column: what you heard in a word or two (noise, metallic, muffled, clear…).",
+        rowHead: ["דרך", "Way"],
+        cols: [["8 kHz", "8 kHz", "num"], ["4 kHz", "4 kHz", "num"], ["הקצב שלכם", "Your rate", "num"], ["מה שמעתם", "What you heard", "text"]],
+        rows: [["1 – פולסים בלבד", "1 – impulses only"], ["2 – פולסים + שחזור", "2 – impulses + rebuild"], ["3 – נגד קיפול + פולסים + שחזור", "3 – anti-alias + impulses + rebuild"], ["4 – נגד קיפול + ZOH", "4 – anti-alias + ZOH"], ["5 – נגד קיפול + ZOH + שחזור", "5 – anti-alias + ZOH + rebuild"]] },
+    ],
+
+    report: {
+      lead: "דוח מסודר: מי שלא היה במעבדה צריך להבין ממנו מה עשיתם, מה ראיתם ומה זה אומר – ולהיות מסוגל לחזור על הניסוי. קובץ PDF אחד במודל.",
+      lead_en: "An organized report: someone who was not in the lab must understand what you did, what you saw and what it means – and be able to repeat the experiment. One PDF on Moodle.",
+      sections: [
+        ["עמוד שער", "שם הקורס ומספרו (130661), מעבדה 6 – דגימה, שמות ומספרי ת״ז, מספר קבוצה ותאריך.", "Title page", "Course name and number (130661), Lab 6 – Sampling, names and ID numbers, group number and date."],
+        ["הכנה", "ההוכחה של משפט הדגימה ותשובות לשאלות ההכנה.", "Preparation", "The proof of the sampling theorem and the answers to the preparation questions."],
+        ["מערך ושיטה", "איור המעגל (איור 4), וטבלה של <b>כל</b> הפרמטרים: \\(f_m\\), A, T, Fa, \\(f_s\\), רוחב פולס, סדר המסנן, \\(f_c\\) והגבר – כך שאפשר לחזור על הניסוי.", "Setup and method", "The circuit figure (Figure 4), and a table of <b>all</b> the parameters: \\(f_m\\), A, T, Fa, \\(f_s\\), pulse width, filter order, \\(f_c\\) and gain – so the experiment can be repeated."],
+        ["תוצאות – חלק א׳", "איורים 1–5 עם כיתוב, טבלאות 1 ו-2, והתשובות לשאלות שמסומנות 'לדוח'.", "Results – Part A", "Figures 1–5 with captions, Tables 1 and 2, and the answers to the questions marked 'for the report'."],
+        ["משימת הסיום", "איורים 6–8, טבלה 3, ותשובה מנומקת: מה כל רכיב (מסנן נגד קיפול, ZOH, מסנן שחזור) תורם, ואיזו מערכת אתם ממליצים לדיבור ולשיר.", "Final task", "Figures 6–8, Table 3, and a reasoned answer: what each part (anti-aliasing filter, ZOH, reconstruction filter) contributes, and which system you recommend for speech and for a song."],
+        ["מסקנות", "3–5 נקודות קצרות.", "Conclusions", "3–5 short points."],
+        ["מקורות", "בסגנון IEEE, למשל: [1] A. V. Oppenheim and R. W. Schafer, <i>Discrete-Time Signal Processing</i>, 3rd ed. Pearson, 2010.", "References", "IEEE style, for example: [1] A. V. Oppenheim and R. W. Schafer, <i>Discrete-Time Signal Processing</i>, 3rd ed. Pearson, 2010."],
+      ],
+      style: ["עד 8 עמודים.", "איור – כיתוב מתחת; טבלה – כותרת מעל.", "כל מספר עם יחידות (Hz, kHz, V).", "כותבים במילים שלכם; כל מקור עם הפניה."],
+      style_en: ["Up to 8 pages.", "Figures – caption below; tables – title above.", "Every number with units (Hz, kHz, V).", "Write in your own words; cite every source."],
+      submit: [
+        ["ייצאו ל-PDF (ב-Word: File → Save As → PDF).", "Export to PDF (in Word: File → Save As → PDF)."],
+        ["תנו לקובץ שם לפי התבנית:", "Name the file using this pattern:", "Lab6_<ID1>_<ID2>.pdf"],
+        ["פתחו את ה-PDF ובדקו שהאיורים קריאים.", "Open the PDF and check that the figures are readable."],
+        ["העלו למטלה במודל של הקורס, עד המועד שמופיע שם, וודאו שהסטטוס \"הוגש לציון\".", "Upload it to the assignment on the course Moodle by the deadline shown there, and check the status reads \"Submitted for grading\"."],
+      ],
+      check: [
+        ["הוכחת משפט הדגימה", "Proof of the sampling theorem"],
+        ["טבלת פרמטרים מלאה", "A complete parameter table"],
+        ["8 איורים עם כיתוב ומספרים", "8 figures with captions and numbers"],
+        ["טבלאות 1–3 מלאות, ניבוי מול מדידה", "Tables 1–3 complete, prediction versus measurement"],
+        ["המלצה מנומקת במשימת הסיום", "A reasoned recommendation in the final task"],
+        ["קובץ PDF בשם הנכון, הועלה למודל", "A PDF with the right name, uploaded to Moodle"],
+      ],
+    },
+
+    files: [
+      { file: "sampling_lab.m", d: "הניסוי כולו בקובץ אחד, ב-8 סעיפים: הגדרות, דגימה ב-⁦10 Hz⁩, קצבים נמוכים, שחזור, רוחב פולס, הקלטה, חמש הדרכים, ובונוס צ׳ירפ. לא צריך toolbox.", d_en: "The whole lab in one file, 8 sections: settings, sampling at 10 Hz, lower rates, reconstruction, pulse width, recording, the five ways, and a chirp bonus. No toolbox needed." },
+      { file: "Lab6_Sampling_handout.pdf", d: "התדריך של מעבדה 6 להדפסה: רקע, הכנה, מהלך הניסוי, טבלאות למילוי והדוח.", d_en: "The Lab 6 handout to print (Hebrew): background, preparation, procedure, tables to fill in and the report." },
+      { file: "song_sampling.m", d: "משימת הסיום עם שיר: שמים קובץ שיר בתיקייה, כותבים את שמו ולוחצים Run – שומעים ורואים את חמש הדרכים.", d_en: "The final task with a song: put a song file in the folder, write its name and press Run – hear and see the five ways." },
+      { file: "simulink/Lab6_Sampling.slx", d: "מודל Simulink של איור 4: סינוס, ZOH, רכבת פולסים, מסנן 450 Hz לספקטרום, ו-LPF עם הגבר 1/fs לשחזור. פותחים ולוחצים Run; את fs ואת Pw משנים בחלון הפקודות.", d_en: "The Simulink model of Figure 4: sine, ZOH, pulse train, a 450 Hz filter for the spectrum, and an LPF with gain 1/fs for reconstruction. Open it and press Run; change fs and Pw in the Command Window." },
+      { file: "simulink/build_Lab6_model.m", d: "הסקריפט שבונה את מודל ה-Simulink מחדש (למקרה שהקובץ לא נפתח בגרסת MATLAB שלכם).", d_en: "The script that rebuilds the Simulink model (in case the file does not open in your MATLAB version)." },
+      { file: "sampling_lab6.pdf", d: "המצגת כ-PDF.", d_en: "The slides as a PDF." },
+      { file: "sampling_lab6.pptx", d: "מצגת הרקע של מעבדה 6 (19 שקפים): משפט הדגימה וההוכחה, מהלך הניסוי ומשימת הסיום.", d_en: "The Lab 6 background slides (19 slides, Hebrew): the sampling theorem and its proof, the flow of the lab and the final task." },
+      { file: "Lab_06_Sampling_HEB.pdf", d: "המדריך המקורי של מעבדה 6 – אותו ניסוי ב-Simulink, למי שרוצה לבנות את המעגל מבלוקים.", d_en: "The original Lab 6 guide (Hebrew) – the same experiment in Simulink, for anyone who wants to build the circuit from blocks." },
+    ],
+  },
+  {
     id: "am",
     course: "comm-lab",
     num: 3,

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" font-family="Arial, Helvetica, sans-serif" font-size="14">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <style>
+      .b{stroke-width:2;rx:8}
+      .s{fill:#eef3fb;stroke:#1f5fbf}
+      .aa{fill:#fdf0e6;stroke:#d07a2a}
+      .im{fill:#fbeaea;stroke:#d1342f}
+      .z{fill:#f3e9fb;stroke:#7b3fb0}
+      .r{fill:#eaf6ef;stroke:#2e8b57}
+      .o{fill:#f2f2f2;stroke:#555}
+      .skip{fill:none;stroke:#bbb;stroke-dasharray:4 4}
+      text.c{text-anchor:middle}
+      line{stroke:#333;stroke-width:1.6;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="900" height="330" fill="#fff"/>
+  <text x="18" y="24" font-weight="bold">Way</text>
+  <text x="125" y="24" class="c" font-weight="bold">Sound</text>
+  <text x="285" y="24" class="c" font-weight="bold">Anti-alias LPF</text>
+  <text x="455" y="24" class="c" font-weight="bold">Sample at fs</text>
+  <text x="625" y="24" class="c" font-weight="bold">Rebuild LPF</text>
+  <text x="790" y="24" class="c" font-weight="bold">Listen</text>
+  <!-- rows: y centers 60 115 170 225 280 -->
+  <g>
+    <!-- row 1 -->
+    <text x="22" y="65" font-weight="bold">1</text>
+    <rect x="70" y="42" width="110" height="36" class="b s"/><text x="125" y="65" class="c">48 kHz</text>
+    <rect x="215" y="42" width="140" height="36" class="b skip"/><text x="285" y="65" class="c" fill="#aaa">—</text>
+    <rect x="385" y="42" width="140" height="36" class="b im"/><text x="455" y="65" class="c">impulses</text>
+    <rect x="555" y="42" width="140" height="36" class="b skip"/><text x="625" y="65" class="c" fill="#aaa">—</text>
+    <rect x="735" y="42" width="110" height="36" class="b o"/><text x="790" y="65" class="c">🎧</text>
+    <line x1="180" y1="60" x2="383" y2="60"/><line x1="525" y1="60" x2="733" y2="60"/>
+    <!-- row 2 -->
+    <text x="22" y="120" font-weight="bold">2</text>
+    <rect x="70" y="97" width="110" height="36" class="b s"/><text x="125" y="120" class="c">48 kHz</text>
+    <rect x="215" y="97" width="140" height="36" class="b skip"/><text x="285" y="120" class="c" fill="#aaa">—</text>
+    <rect x="385" y="97" width="140" height="36" class="b im"/><text x="455" y="120" class="c">impulses</text>
+    <rect x="555" y="97" width="140" height="36" class="b r"/><text x="625" y="120" class="c">Butterworth 8</text>
+    <rect x="735" y="97" width="110" height="36" class="b o"/><text x="790" y="120" class="c">🎧</text>
+    <line x1="180" y1="115" x2="383" y2="115"/><line x1="525" y1="115" x2="553" y2="115"/><line x1="695" y1="115" x2="733" y2="115"/>
+    <!-- row 3 -->
+    <text x="22" y="175" font-weight="bold">3</text>
+    <rect x="70" y="152" width="110" height="36" class="b s"/><text x="125" y="175" class="c">48 kHz</text>
+    <rect x="215" y="152" width="140" height="36" class="b aa"/><text x="285" y="175" class="c">Butterworth 8</text>
+    <rect x="385" y="152" width="140" height="36" class="b im"/><text x="455" y="175" class="c">impulses</text>
+    <rect x="555" y="152" width="140" height="36" class="b r"/><text x="625" y="175" class="c">Butterworth 8</text>
+    <rect x="735" y="152" width="110" height="36" class="b o"/><text x="790" y="175" class="c">🎧</text>
+    <line x1="180" y1="170" x2="213" y2="170"/><line x1="355" y1="170" x2="383" y2="170"/><line x1="525" y1="170" x2="553" y2="170"/><line x1="695" y1="170" x2="733" y2="170"/>
+    <!-- row 4 -->
+    <text x="22" y="230" font-weight="bold">4</text>
+    <rect x="70" y="207" width="110" height="36" class="b s"/><text x="125" y="230" class="c">48 kHz</text>
+    <rect x="215" y="207" width="140" height="36" class="b aa"/><text x="285" y="230" class="c">Butterworth 8</text>
+    <rect x="385" y="207" width="140" height="36" class="b z"/><text x="455" y="230" class="c">ZOH (staircase)</text>
+    <rect x="555" y="207" width="140" height="36" class="b skip"/><text x="625" y="230" class="c" fill="#aaa">—</text>
+    <rect x="735" y="207" width="110" height="36" class="b o"/><text x="790" y="230" class="c">🎧</text>
+    <line x1="180" y1="225" x2="213" y2="225"/><line x1="355" y1="225" x2="383" y2="225"/><line x1="525" y1="225" x2="733" y2="225"/>
+    <!-- row 5 -->
+    <text x="22" y="285" font-weight="bold">5</text>
+    <rect x="70" y="262" width="110" height="36" class="b s"/><text x="125" y="285" class="c">48 kHz</text>
+    <rect x="215" y="262" width="140" height="36" class="b aa"/><text x="285" y="285" class="c">Butterworth 8</text>
+    <rect x="385" y="262" width="140" height="36" class="b z"/><text x="455" y="285" class="c">ZOH (staircase)</text>
+    <rect x="555" y="262" width="140" height="36" class="b r"/><text x="625" y="285" class="c">Butterworth 8</text>
+    <rect x="735" y="262" width="110" height="36" class="b o"/><text x="790" y="285" class="c">🎧</text>
+    <line x1="180" y1="280" x2="213" y2="280"/><line x1="355" y1="280" x2="383" y2="280"/><line x1="525" y1="280" x2="553" y2="280"/><line x1="695" y1="280" x2="733" y2="280"/>
+  </g>
+  <text x="450" y="322" class="c" font-size="12" fill="#555">Both filters: cutoff 0.45·fs. Way 5 is what a real sound card does (ADC with its filter, DAC with its filter).</text>
+</svg>

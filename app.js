@@ -800,7 +800,7 @@ python ${esc(l.file)} --pluto    # ADALM-Pluto (TX→RX cable + 30 dB attenuator
           ${(s.fig || []).map((k) => `<button type="button" class="rec" data-goto="fig-${k}">📷 ${gt.fig} ${k}: ${esc(tr(FIG(k), "t"))}</button>`).join("")}
           ${s.hint ? `<details class="hint"><summary>${gt.hint}</summary><p>${tr(s, "hint")}</p></details>` : ""}
           ${s.sim ? `<button type="button" class="btn ghost small" data-goto="${s.sim === "rx" ? "sim-rx" : "sim-am"}">${gt.sim} ↑</button>` : ""}
-          ${s.table ? `<button type="button" class="btn ghost small" data-goto="results">${g.tables ? esc(tr(g.tables[0], "title")) : gt.table} ↓</button>` : ""}
+          ${s.table ? (() => { const tb = g.tables && ((typeof s.table === "string" && g.tables.find((x) => x.id === s.table)) || g.tables[0]); return `<button type="button" class="btn ghost small" data-goto="${typeof s.table === "string" && tb ? `tbl-${tb.id}` : "results"}">${tb ? esc(tr(tb, "title")) : gt.table} ↓</button>`; })() : ""}
           ${s.table2 ? `<button type="button" class="btn ghost small" data-goto="table2">${gt.table2} ↓</button>` : ""}
         </div></li>`;
     };
