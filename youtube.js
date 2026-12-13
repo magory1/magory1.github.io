@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-YouTube על ידי tools/sync_youtube.py – לא לערוך ידנית. */
 window.YT_SYNC = {
- "updated": "2026-12-12T18:00Z",
+ "updated": "2026-12-13T07:31Z",
  "playlists": {
   "PLP3rzyCjo-mU3Vxopw3iN4Bzuh2Jdv55d": [
    {
@@ -201,7 +201,7 @@ window.YT_SYNC = {
   "PLP3rzyCjo-mXgbABHL8AuQu8VdVIBrAaN": [
    {
     "id": "Lrh-VBx49GQ",
-    "title": "שיעור ראשון מבוא למטלב",
+    "title": "Lesson One: Introduction to Matlev",
     "dur": "27:39"
    },
    {
@@ -211,17 +211,17 @@ window.YT_SYNC = {
    },
    {
     "id": "lVvEs3_2_CU",
-    "title": "שיעור שלישי מעבדה באותות ומערכות",
+    "title": "Lesson Three: Signals and Systems Laboratory",
     "dur": "44:47"
    },
    {
     "id": "UBb2xZs1csY",
-    "title": "שיעור 4  במעבדה באותות ומערכות",
+    "title": "Lesson 4 in the Signals and Systems Lab",
     "dur": "45:52"
    },
    {
     "id": "UBb2xZs1csY",
-    "title": "שיעור 4  במעבדה באותות ומערכות",
+    "title": "Lesson 4 in the Signals and Systems Lab",
     "dur": "45:52"
    },
    {
@@ -231,7 +231,7 @@ window.YT_SYNC = {
    },
    {
     "id": "WdDTA9Fu6Yg",
-    "title": "שיעור 6 מעבדה באותות ומערכות",
+    "title": "Signals and Systems Lab Class 6",
     "dur": "40:30"
    },
    {
@@ -251,7 +251,7 @@ window.YT_SYNC = {
    },
    {
     "id": "oZWPGdDM34M",
-    "title": "lab 10 חיבור לסקופ והתמרת פוריה מעשית עם הסקופ",
+    "title": "Lab 10: Connecting to an Oscilloscope and Practical Fourier Transform with an Oscilloscope",
     "dur": "29:16"
    },
    {
@@ -298,12 +298,17 @@ window.YT_SYNC = {
    },
    {
     "id": "PmrvjfNLE2I",
-    "title": null,
-    "dur": ""
+    "title": "Electronic and Optical Communication 8",
+    "dur": "1:17:39"
    }
   ]
  },
  "latest": [
+  {
+   "id": "PmrvjfNLE2I",
+   "title": "Electronic and Optical Communication 8",
+   "dur": "1:17:39"
+  },
   {
    "id": "MnhhwBJJe40",
    "title": "Nonlinear Effects in Optical Fibers – Part I Optical Kerr Effect and Self-Phase Modulation (SPM)",
@@ -358,11 +363,6 @@ window.YT_SYNC = {
    "id": "oZWPGdDM34M",
    "title": "Lab 10: Connecting to an Oscilloscope and Practical Fourier Transform with an Oscilloscope",
    "dur": "29:16"
-  },
-  {
-   "id": "G4ZznuSo6DM",
-   "title": "Lab 7 - Antennas Laboratory 130833",
-   "dur": "42:26"
   }
  ]
 };
