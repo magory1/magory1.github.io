@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-YouTube על ידי tools/sync_youtube.py – לא לערוך ידנית. */
 window.YT_SYNC = {
- "updated": "2026-12-18T19:43Z",
+ "updated": "2026-12-19T14:57Z",
  "playlists": {
   "PLP3rzyCjo-mU3Vxopw3iN4Bzuh2Jdv55d": [
    {
@@ -30,7 +30,7 @@ window.YT_SYNC = {
    },
    {
     "id": "yhFEh1ASDyA",
-    "title": "אפנון FM – שיעור מלא | יסודות התקשורת",
+    "title": "FM Modulation – Full Lecture | Communication Fundamentals",
     "dur": "57:10"
    },
    {
