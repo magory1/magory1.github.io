@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-YouTube על ידי tools/sync_youtube.py – לא לערוך ידנית. */
 window.YT_SYNC = {
- "updated": "2026-12-21T15:00Z",
+ "updated": "2026-12-21T22:35Z",
  "playlists": {
   "PLP3rzyCjo-mU3Vxopw3iN4Bzuh2Jdv55d": [
    {
@@ -305,6 +305,16 @@ window.YT_SYNC = {
  },
  "latest": [
   {
+   "id": "o-hdN_dXI8g",
+   "title": "Electronic and Optical Communication 10",
+   "dur": "58:50"
+  },
+  {
+   "id": "TrumoWs3WL8",
+   "title": "Electronic and Optical Communication 10",
+   "dur": "58:48"
+  },
+  {
    "id": "PmrvjfNLE2I",
    "title": "Electronic and Optical Communication 8",
    "dur": "1:17:39"
@@ -353,16 +363,6 @@ window.YT_SYNC = {
    "id": "p0P3heXt2a8",
    "title": "Lab 8 Antennas Laboratory 130833",
    "dur": "41:36"
-  },
-  {
-   "id": "8h2ZchzSu1U",
-   "title": "Information Theory Lesson Two Canonical Extended Hoffman and lz77",
-   "dur": "50:15"
-  },
-  {
-   "id": "oZWPGdDM34M",
-   "title": "Lab 10: Connecting to an Oscilloscope and Practical Fourier Transform with an Oscilloscope",
-   "dur": "29:16"
   }
  ]
 };
