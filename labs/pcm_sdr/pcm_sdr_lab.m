@@ -40,6 +40,7 @@ GRAY = [0.55 0.55 0.55]; ORANGE = [0.85 0.51 0.17];
 % ------------------------------------------------------------------ state
 x48 = []; xa = []; srcName = '';         % recording at 48 kHz and on Fa grid
 t0 = 0; winS = 5e-3;                     % zoom window
+sel = [0 0]; rawPk = NaN;                % marked part of the recording [s], peak at the microphone
 fs = 8e3; M = Fa/fs; aaOn = false; aaOrder = 8;
 xin = []; xs = []; ys = [];              % filtered analog, samples, impulse train
 b = 3; V = 1; L = 8; D = 0.25; kq = []; xq = [];
@@ -47,6 +48,7 @@ tbl8 = struct('x', [], 'xq', [], 'code', {{}});
 LK = struct('done', false);              % last link result
 pluto = struct('id', '', 'pkg', exist('comm.SDRTxPluto', 'class') == 8, 'serial', '', 'cableOK', false);
 lastDir = pwd;
+pl = struct('ap', [], 'h', gobjects(1, 0));   % the sound that is playing and its moving lines
 cab = struct('valid', false);              % last cable test (for saving the graph)
 
 % ===================================================================== UI
@@ -104,8 +106,19 @@ lbl(P1, 'Length [s]'); spDur = uispinner(P1, 'Limits', [1 10], 'Value', 3, 'Step
 lbl(P1, 'Tone frequency [Hz]'); spTone = uispinner(P1, 'Limits', [50 23000], 'Value', 1000, 'Step', 100, 'Enable', 'off');
 btnRec = uibutton(P1, 'Text', 'Record', 'FontSize', 15, 'FontWeight', 'bold', ...
     'BackgroundColor', RED, 'FontColor', 'w', 'ButtonPushedFcn', @(~,~) getSource());
-uibutton(P1, 'Text', 'Play', 'ButtonPushedFcn', @(~,~) play(x48, FSA));
-info1 = infoBox(P1, 6);
+gq = uigridlayout(P1, [1 2]); gq.Padding = [0 0 0 0];
+uibutton(gq, 'Text', 'Play all', 'ButtonPushedFcn', @(~,~) playAll());
+uibutton(gq, 'Text', 'Stop', 'ButtonPushedFcn', @(~,~) stopPlay());
+lbl(P1, 'Mark a part: drag on the top graph, or type');
+gs = uigridlayout(P1, [1 4]); gs.ColumnWidth = {34, '1x', 20, '1x'}; gs.Padding = [0 0 0 0]; gs.ColumnSpacing = 4;
+uilabel(gs, 'Text', 'From'); spS1 = uispinner(gs, 'Limits', [0 10000], 'Step', 10, 'ValueDisplayFormat', '%.0f ms', 'ValueChangedFcn', @(~,~) setSel([spS1.Value spS2.Value]/1e3));
+uilabel(gs, 'Text', 'to'); spS2 = uispinner(gs, 'Limits', [0 10000], 'Step', 10, 'ValueDisplayFormat', '%.0f ms', 'ValueChangedFcn', @(~,~) setSel([spS1.Value spS2.Value]/1e3));
+gp = uigridlayout(P1, [1 2]); gp.Padding = [0 0 0 0];
+uibutton(gp, 'Text', 'Play the part', 'ButtonPushedFcn', @(~,~) playSel());
+uibutton(gp, 'Text', 'Clear the mark', 'ButtonPushedFcn', @(~,~) setSel([0 Inf]));
+lbl(P1, 'Voltage range: from -A to +A [V]'); spV1 = uispinner(P1, 'Limits', [0.1 2], 'Value', 1, 'Step', 0.1, ...
+    'ValueDisplayFormat', 'A = %.2f V', 'ValueChangedFcn', @(~,~) rangeChanged(spV1.Value));
+info1 = infoBox(P1, 9);
 saveBtn(P1, 1);
 titles(A1, {'The signal in time', 'Spectrogram: which frequencies, when', 'Average spectrum'});
 
@@ -134,7 +147,7 @@ lbl(P3, 'Filter order (Butterworth, cutoff 0.45 fs)'); ddOrd = uidropdown(P3, 'I
     'ValueChangedFcn', @(~,~) chainFrom(3));
 lbl(P3, 'Spectrum shown'); ddSpan = uidropdown(P3, 'Items', {'0 to 4 fs', '0 to 24 kHz', '0 to 96 kHz'}, 'Value', '0 to 4 fs', ...
     'ValueChangedFcn', @(~,~) drawSample());
-uibutton(P3, 'Text', 'Listen: samples rebuilt (LPF)', 'ButtonPushedFcn', @(~,~) play(rebuild(ys), FSA));
+uibutton(P3, 'Text', 'Listen: samples rebuilt (LPF)', 'ButtonPushedFcn', @(~,~) playSamples());
 info3 = infoBox(P3, 6);
 saveBtn(P3, 3);
 titles(A3, {'Samples in the window', 'Spectrum before sampling', 'Spectrum after sampling: copies at k fs'});
@@ -145,7 +158,7 @@ g4 = uigridlayout(T4, [1 3]); g4.ColumnWidth = {300, '1x', 370}; g4.Padding = [6
 P4 = ctrlPanel(g4);
 lbl(P4, 'Bits per sample b'); spB = uispinner(P4, 'Limits', [1 16], 'Value', 3, 'ValueChangedFcn', @(~,~) chainFrom(4));
 lbl(P4, 'Full scale: the range is -A to +A [V]'); spV = uispinner(P4, 'Limits', [0.1 2], 'Value', 1, 'Step', 0.1, ...
-    'ValueDisplayFormat', 'A = %.2f V', 'ValueChangedFcn', @(~,~) chainFrom(4));
+    'ValueDisplayFormat', 'A = %.2f V', 'ValueChangedFcn', @(~,~) rangeChanged(spV.Value));
 lbl(P4, 'Your answers'); ga = uigridlayout(P4, [4 3]); ga.ColumnWidth = {120, '1x', 28}; ga.Padding = [0 0 0 0]; ga.RowSpacing = 4;
 [efL, okL] = ansRow(ga, 'Levels L');
 [efD, okD] = ansRow(ga, 'Step Δ [V]');
@@ -154,7 +167,7 @@ lbl(P4, 'Your answers'); ga = uigridlayout(P4, [4 3]); ga.ColumnWidth = {120, '1
 uibutton(P4, 'Text', 'Check my answers', 'ButtonPushedFcn', @(~,~) checkAnswers());
 cbReveal = uicheckbox(P4, 'Text', 'Show the answers (lecturer)', 'ValueChangedFcn', @(~,~) drawQuant());
 info4 = infoBox(P4, 6);
-uibutton(P4, 'Text', 'Listen: quantized', 'ButtonPushedFcn', @(~,~) play(rebuild(impulses(xq)), FSA));
+uibutton(P4, 'Text', 'Listen: quantized', 'ButtonPushedFcn', @(~,~) playQuant());
 saveBtn(P4, 4);
 g4m = uigridlayout(g4, [3 1]); g4m.RowHeight = {'1.6x', '1x', '1x'}; g4m.Padding = [0 0 0 0];
 A4 = gobjects(3, 1); for i = 1:3, A4(i) = uiaxes(g4m); end
@@ -217,7 +230,16 @@ if nargout, out = fig; end
                     for c = 3:-1:1, say(sprintf('Recording starts in %d ...', c)); pause(0.6); end
                     say(sprintf('Recording %g s - speak now!', T)); recordblocking(r, T);
                     x = getaudiodata(r); name = 'microphone';
-                    if max(abs(x)) < 0.01, uialert(fig, 'Very quiet recording - check the microphone.', 'Microphone'); end
+                    pk = max(abs(x));
+                    if pk < 1e-4                                       % pure silence: do not show it as a voice
+                        say('The microphone gave only silence. Nothing was kept.');
+                        uialert(fig, ['The microphone gave only silence. Mac: System Settings > Privacy & Security > Microphone: ' ...
+                            'turn MATLAB on, then restart MATLAB. Windows: Settings > Privacy > Microphone. ' ...
+                            'Meanwhile you can use Demo voice.'], 'No sound from the microphone');
+                        return
+                    elseif pk < 0.02
+                        uialert(fig, 'Very quiet recording: you may see mostly noise. Speak closer to the microphone and record again.', 'Quiet recording', 'Icon', 'warning');
+                    end
                 case 'Audio file'
                     [f, p] = uigetfile({'*.wav;*.mp3;*.m4a;*.flac', 'Audio files'}, 'Choose a song', lastDir);
                     if isequal(f, 0), return, end
@@ -237,7 +259,9 @@ if nargout, out = fig; end
         catch e
             uialert(fig, e.message, 'Could not get the sound'); return
         end
+        rawPk = NaN; if strcmp(s, 'Microphone'), rawPk = pk; end
         setSignal(x, name);
+        if strcmp(s, 'Microphone'), say('Playing what was recorded. Now mark a part, or go to tab 2.'); playAll(); end
     end
 
     function setSignal(x, name)
@@ -249,24 +273,120 @@ if nargout, out = fig; end
         xa = real(interpft(x, numel(x)*Fa/FSA));                         % band-limited "analog" grid
         slT0.Limits = [0 max(numel(xa)/Fa - winS, 1e-3)];
         spT0.Limits = [0 1e3*slT0.Limits(2)];
-        drawRecord(); loudest(); say(sprintf('Got %s. Now pick a window (tab 2).', name));
+        stopPlay(); sel = [0 numel(x48)/FSA]; V = spV.Value; drawRecord(); loudest(); say(sprintf('Got %s. Now pick a window (tab 2).', name));
     end
 
     function drawRecord()
+        if isempty(x48), return, end
         ax = A1(1); cla(ax); t = (0:numel(x48)-1)/FSA;
-        plot(ax, t, x48, 'Color', BLUE); hold(ax, 'on');
-        xlabel(ax, 'Time [s]'); ylabel(ax, 'Amplitude [V]'); xlim(ax, [0 t(end)]); ylim(ax, [-1 1]);
-        title(ax, sprintf('The signal in time: %s', srcName), 'Interpreter', 'none');
+        plot(ax, t, x48, 'Color', BLUE, 'HitTest', 'off', 'PickableParts', 'none');
+        xlabel(ax, 'Time [s]'); ylabel(ax, 'Amplitude [V]'); xlim(ax, [0 t(end)]);
+        title(ax, sprintf('The signal in time: %s   (drag with the mouse to mark a part)', srcName), 'Interpreter', 'none');
+        rangeLines(ax);
         stftImg(A1(2), x48, FSA, 1024, 256, 70); ylim(A1(2), [0 FSA/2000]);
         title(A1(2), 'Spectrogram: which frequencies, when');
-        [P, f] = psdDb(x48, FSA); ax = A1(3); cla(ax);
+        disableDefaultInteractivity(ax); ax.ButtonDownFcn = @(~,~) selDown();
+        drawSel();
+    end
+
+    function rangeLines(ax)
+        % the voltage range -A to +A: dashed lines, and the axis shows at least that range
+        yline(ax, [-V V], '--', {'-A', '+A'}, 'Color', RED, 'LabelHorizontalAlignment', 'left', 'HandleVisibility', 'off', 'HitTest', 'off', 'PickableParts', 'none');
+        ylim(ax, [-1 1]*1.08*max(V, 0.9));
+    end
+
+    function p = selPart()
+        p = x48(max(1, floor(sel(1)*FSA) + 1):min(end, ceil(sel(2)*FSA)));
+    end
+
+    function drawSel()
+        % the marked part: red area, its spectrum and its voltages
+        whole = sel(1) <= 0 && sel(2) >= numel(x48)/FSA - 1e-6; p = selPart();
+        ax = A1(1); delete(findobj(ax, 'Tag', 'sel'));
+        if ~whole
+            hold(ax, 'on'); y = ylim(ax);
+            patch(ax, sel([1 2 2 1]), y([1 1 2 2]), RED, 'FaceAlpha', 0.15, 'EdgeColor', RED, 'Tag', 'sel', 'HitTest', 'off', 'PickableParts', 'none');
+            hold(ax, 'off');
+        end
+        spS1.Value = 1e3*sel(1); spS2.Value = 1e3*sel(2);
+        [P, f] = psdDb(p, FSA); ax = A1(3); cla(ax);
         plot(ax, f/1e3, P - max(P), 'Color', BLUE); grid(ax, 'on'); xlim(ax, [0 FSA/2e3]); ylim(ax, [-80 5]);
-        B99 = f99(x48, FSA); xline(ax, B99/1e3, '--', sprintf('99%% of the power below %.1f kHz', B99/1e3), ...
+        B99 = f99(p, FSA); xline(ax, B99/1e3, '--', sprintf('99%% of the power below %.1f kHz', B99/1e3), ...
             'Color', RED, 'LabelVerticalAlignment', 'bottom');
-        xlabel(ax, 'Frequency [kHz]'); ylabel(ax, 'dB'); title(ax, 'Average spectrum');
-        info1.Value = {sprintf('Source: %s', srcName), sprintf('Length: %.2f s', numel(x48)/FSA), ...
-            sprintf('Recorded at %g kHz, peak 0.9 V', FSA/1e3), sprintf('99%% of the power below %.0f Hz', B99), ...
-            sprintf('-> Nyquist: fs > %.0f Hz', 2*B99), 'Save the 3 figures for the report.'};
+        xlabel(ax, 'Frequency [kHz]'); ylabel(ax, 'dB'); title(ax, iff(whole, 'Average spectrum', 'Spectrum of the marked part'));
+        out1 = 100*mean(abs(p) > V);
+        info1.Value = {sprintf('Source: %s,  %.2f s', srcName, numel(x48)/FSA), ...
+            iff(isnan(rawPk), 'Scaled to a peak of 0.9 V', sprintf('Mic peak: %.0f%% of full scale (shown as 0.9 V)', 100*rawPk)), '', ...
+            iff(whole, 'Whole recording:', sprintf('Marked part: %.0f to %.0f ms', 1e3*sel)), ...
+            sprintf('Voltage: %+.2f V to %+.2f V', min(p), max(p)), sprintf('Outside -A to +A: %.2f%%', out1), ...
+            sprintf('99%% of the power below %.0f Hz', B99), sprintf('-> Nyquist: fs > %.0f Hz', 2*B99), ...
+            'Save the 3 figures for the report.'};
+    end
+
+    function setSel(v)
+        % mark a part of the recording [s]; the 5 ms window jumps to its loudest place
+        if isempty(x48), return, end
+        T = numel(x48)/FSA; v = sort(min(max(v, 0), T));
+        if diff(v) < 0.02, v = min(v(1), T - 0.02) + [0 0.02]; end         % at least 20 ms
+        sel = v; drawSel(); loudest();
+        say(sprintf('Marked %.0f to %.0f ms.', 1e3*sel));
+    end
+
+    % Buttons call these functions, so they always use the present signal
+    % (a handle like @() play(x48) would keep the empty x48 of the start).
+    function playAll(), if ~isempty(x48), play(x48, 0); end, end
+    function playSel(), if ~isempty(x48), play(selPart(), sel(1)); end, end
+    function playSamples(), if ~isempty(xs), play(rebuild(ys), 0); end, end
+    function playQuant(), if ~isempty(xq), play(rebuild(impulses(xq)), 0); end, end
+
+    function play(x, tStart)
+        % play x (at FSA) and move a line along the graphs; tStart = where x begins in the recording [s]
+        stopPlay(); x = 0.8*x(:)/max(abs(x(:)) + eps); T = numel(x48)/FSA;
+        try
+            pl.ap = audioplayer(x, FSA);
+            for a = [A1(1) A1(2) A2(1)]
+                hold(a, 'on'); pl.h(end+1) = plot(a, tStart*[1 1], ylim(a), 'Color', iff(a == A1(2), [1 1 1], [0 0 0]), 'LineWidth', 2, ...
+                    'Tag', 'playhead', 'HitTest', 'off', 'PickableParts', 'none', 'HandleVisibility', 'off'); hold(a, 'off');
+            end
+            pl.ap.TimerPeriod = 0.05; pl.ap.TimerFcn = @(p,~) movePlay(p, tStart, T); pl.ap.StopFcn = @(~,~) endPlay();
+            startPlayer(pl.ap);
+        catch e
+            endPlay(); say(['Could not play: ' e.message]);
+        end
+    end
+
+    function movePlay(p, tStart, T)
+        if ~isvalid(fig), return, end
+        t = tStart + (p.CurrentSample - 1)/FSA; k = isgraphics(pl.h); set(pl.h(k), 'XData', [t t]);
+        stat.Text = sprintf('Playing: %.1f of %.1f s', t, T); drawnow limitrate;
+    end
+
+    function endPlay()
+        delete(findall(fig, 'Tag', 'playhead')); pl.h = gobjects(1, 0);
+    end
+
+    function stopPlay()
+        if ~isempty(pl.ap) && isvalid(pl.ap), pl.ap.StopFcn = ''; stop(pl.ap); end
+        endPlay();
+    end
+
+    function selDown()
+        if isempty(x48), return, end
+        x1 = A1(1).CurrentPoint(1, 1); hold(A1(1), 'on'); y = ylim(A1(1)); delete(findobj(A1(1), 'Tag', 'sel'));
+        h = patch(A1(1), [x1 x1 x1 x1], y([1 1 2 2]), RED, 'FaceAlpha', 0.15, 'EdgeColor', RED, 'Tag', 'sel', 'HitTest', 'off', 'PickableParts', 'none');
+        hold(A1(1), 'off');
+        fig.WindowButtonMotionFcn = @(~,~) set(h, 'XData', [x1 A1(1).CurrentPoint(1, 1)*[1 1] x1]);
+        fig.WindowButtonUpFcn = @(~,~) selUp(x1);
+    end
+
+    function selUp(x1)
+        x2 = A1(1).CurrentPoint(1, 1); fig.WindowButtonMotionFcn = ''; fig.WindowButtonUpFcn = '';
+        if abs(x2 - x1) < 0.005, setSel([0 Inf]); else, setSel([x1 x2]); end     % a click without a drag clears the mark
+    end
+
+    function rangeChanged(v)
+        % one voltage range for the whole lab: tab 1 and tab 4 stay the same
+        spV.Value = v; spV1.Value = v; V = v; drawRecord(); chainFrom(4);
     end
 
 % =========================================================== tab 2 logic
@@ -286,7 +406,8 @@ if nargout, out = fig; end
 
     function loudest()
         if isempty(xa), return, end
-        e = movmean(x48.^2, round(0.03*FSA)); [~, i] = max(e);
+        e = movmean(x48.^2, round(0.03*FSA)); te = (0:numel(x48)-1).'/FSA;
+        e(te < sel(1) + winS/2 | te > sel(2) - winS/2) = -1; [~, i] = max(e);         % only inside the marked part
         t0Changed(max(0, i/FSA - winS/2));
     end
 
@@ -296,14 +417,14 @@ if nargout, out = fig; end
         z = max(0.03, 4*winS);                                              % show the window in context
         xl = [max(0, t0 - z) min(t(end), t0 + winS + z)];
         patch(ax, [t0 t0+winS t0+winS t0], [-1 -1 1 1], RED, 'FaceAlpha', 0.15, 'EdgeColor', RED);
-        xlim(ax, xl); ylim(ax, [-1 1]); xlabel(ax, 'Time [s]'); ylabel(ax, 'V');
+        xlim(ax, xl); rangeLines(ax); xlabel(ax, 'Time [s]'); ylabel(ax, 'V');
         title(ax, sprintf('The window: %g ms starting at %.1f ms (red)', winS*1e3, t0*1e3));
         [ta, va] = winAnalog(xa); ax = A2(2); cla(ax);
         plot(ax, (ta - t0)*1e3, va, 'Color', BLUE, 'LineWidth', 2); grid(ax, 'on');
-        xlim(ax, [0 winS*1e3]); ylim(ax, [-1 1]); xlabel(ax, 'Time in the window [ms]'); ylabel(ax, 'Amplitude [V]');
+        xlim(ax, [0 winS*1e3]); rangeLines(ax); xlabel(ax, 'Time in the window [ms]'); ylabel(ax, 'Amplitude [V]');
         title(ax, 'The window: an analog signal - a value at every moment');
         info2.Value = {sprintf('Window: %g ms', winS*1e3), sprintf('Start: %.1f ms', t0*1e3), ...
-            sprintf('Peak in the window: %.2f V', max(abs(va))), 'Choose a part where the voice is loud', ...
+            sprintf('Voltage: %+.2f V to %+.2f V', min(va), max(va)), 'Choose a part where the voice is loud', ...
             '(a vowel: a, e, o).'};
     end
 
@@ -330,7 +451,7 @@ if nargout, out = fig; end
         leg = {'analog x(t)'};
         if aaOn, [~, vf] = winAnalog(xin); plot(ax, (ta - t0)*1e3, vf, '--', 'Color', GREEN, 'LineWidth', 1.2); leg{end+1} = 'after the filter'; end
         stems(ax, (tn - t0)*1e3, xs(n+1), BLUE); leg{end+1} = 'samples x[n]';
-        grid(ax, 'on'); xlim(ax, [0 winS*1e3]); ylim(ax, [-1 1]); xlabel(ax, 'Time in the window [ms]'); ylabel(ax, 'V');
+        grid(ax, 'on'); xlim(ax, [0 winS*1e3]); rangeLines(ax); xlabel(ax, 'Time in the window [ms]'); ylabel(ax, 'V');
         legend(ax, leg, 'Location', 'northeastoutside');
         title(ax, sprintf('fs = %g kHz:  Ts = %.4g µs,  %d samples in %g ms', fs/1e3, 1e6/fs, numel(n), winS*1e3));
         fmax = spanMax();
@@ -686,7 +807,7 @@ if nargout, out = fig; end
 
     function playRx()
         if ~LK.done, return, end
-        play(rebuild(impulses([LK.xr; zeros(numel(xq) - LK.nS, 1)])), FSA);
+        play(rebuild(impulses([LK.xr; zeros(numel(xq) - LK.nS, 1)])), 0);
     end
 
 % ========================================================= shared helpers
@@ -767,6 +888,7 @@ if nargout, out = fig; end
     end
 
     function onClose(~, ~)
+        stopPlay();
         delete(fig);
     end
 
@@ -778,6 +900,8 @@ if nargout, out = fig; end
         ddFs.Value = '8 kHz'; spB.Value = 3; chainFrom(3);
         shots{end+1} = shot(1, 'gui_1_record'); shots{end+1} = shot(2, 'gui_2_zoom'); shots{end+1} = shot(3, 'gui_3_sample');
         % fill the table like a student, with one mistake, then fix it
+        setSel([0.4 0.7]); o.selT0 = t0; rangeChanged(0.5); o.selClip = mean(abs(xs) > V); shots{end+1} = shot(1, 'gui_1_marked'); shots{end+1} = shot(2, 'gui_2_marked');
+        rangeChanged(1); setSel([0 Inf]);
         d = tb.Data; for r = 1:size(d, 1), d{r, 4} = sprintf('%.3f', tbl8.xq(r)); d{r, 5} = tbl8.code{r}; end
         d{3, 5} = '111'; tb.Data = d; checkTable(); o.tableWithMistake = tbl8.ok;
         efL.Value = '8'; efD.Value = '0.25'; efR.Value = '24'; efN.Value = '7'; checkAnswers();
@@ -992,10 +1116,9 @@ m = max(S(:)); clim(ax, [m - rng m]); xlim(ax, [0 numel(x)/fs]);
 xlabel(ax, 'Time [s]'); ylabel(ax, 'Frequency [kHz]'); cb = colorbar(ax); cb.Label.String = 'dB';
 end
 
-function play(x, fs)
-if isempty(x), return, end
-x = 0.8*x/max(abs(x) + eps);
-try, sound(x, fs); catch, disp('(no speaker)'); end
+function startPlayer(ap)
+% outside the main function, where the name play is MATLAB's own
+play(ap);
 end
 
 function x = simVoice(dur, FS)
