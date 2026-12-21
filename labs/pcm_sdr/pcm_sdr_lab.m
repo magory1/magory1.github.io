@@ -5,6 +5,7 @@ function out = pcm_sdr_lab(cmd)
 %   pcm_sdr_lab('selftest')  runs the whole chain (no radio) and saves PNGs
 %
 %   The steps follow the tabs:
+%     0 Connect   - find the ADALM-Pluto and test the cable TX -> RX
 %     1 Record    - microphone, audio file, demo voice, tone or chirp
 %     2 Zoom      - pick a short window (5 ms) of the "analog" signal
 %     3 Sample    - choose fs, anti-aliasing on/off: time and spectrum
@@ -20,7 +21,8 @@ function out = pcm_sdr_lab(cmd)
 %   Communication Lab 130661 - JCT
 
 if nargin < 1, cmd = 'gui'; end
-selftest = strcmpi(cmd, 'selftest');
+if strcmpi(cmd, 'snrcalc'), out = snrCalcTest(); return, end
+selftest = strcmpi(cmd, 'selftest'); plutotest = any(strcmpi(cmd, {'plutotest', 'cablerepeat'}));
 
 % -------------------------------------------------------------- constants
 Fa     = 192e3;                          % the "analog" grid
@@ -43,23 +45,55 @@ xin = []; xs = []; ys = [];              % filtered analog, samples, impulse tra
 b = 3; V = 1; L = 8; D = 0.25; kq = []; xq = [];
 tbl8 = struct('x', [], 'xq', [], 'code', {{}});
 LK = struct('done', false);              % last link result
-pluto = struct('id', '', 'pkg', exist('comm.SDRTxPluto', 'class') == 8);
+pluto = struct('id', '', 'pkg', exist('comm.SDRTxPluto', 'class') == 8, 'serial', '', 'cableOK', false);
 lastDir = pwd;
+cab = struct('valid', false);              % last cable test (for saving the graph)
 
 % ===================================================================== UI
-vis = 'on'; if selftest, vis = 'off'; end
+vis = 'on'; if selftest || plutotest, vis = 'off'; end
 fig = uifigure('Name', 'PCM over SDR - Communication Lab 130661 | JCT', ...
     'Position', [30 30 1520 900], 'Visible', vis, 'Color', 'w', ...
     'CloseRequestFcn', @onClose);
+FONT = 'Times New Roman';                % serif, like a LaTeX document
+set(fig, 'DefaultAxesFontName', FONT, 'DefaultTextFontName', FONT, 'DefaultConstantLineFontName', FONT);
 G = uigridlayout(fig, [2 1]); G.RowHeight = {44, '1x'}; G.Padding = [8 6 8 8];
 H = uigridlayout(G, [1 4]); H.ColumnWidth = {'1x', 330, 210, 210}; H.Padding = [4 2 4 2];
-uilabel(H, 'Text', 'From voice to bits and back:  record  >  zoom  >  sample  >  quantize  >  send', ...
+uilabel(H, 'Text', 'From voice to bits and back:  connect  >  record  >  zoom  >  sample  >  quantize  >  send', ...
     'FontSize', 17, 'FontWeight', 'bold', 'FontColor', [0.13 0.2 0.3]);
 stat = uilabel(H, 'Text', 'Start at tab 1: record your voice.', 'FontSize', 13, 'FontColor', GRAY);
 uibutton(H, 'Text', 'Choose folder for figures', 'FontSize', 13, 'ButtonPushedFcn', @(~,~) pickDir());
 uibutton(H, 'Text', 'Save all report figures', 'FontSize', 13, 'FontWeight', 'bold', ...
     'BackgroundColor', BLUE, 'FontColor', 'w', 'ButtonPushedFcn', @(~,~) saveAll());
 TG = uitabgroup(G);
+
+% --------------------------------------------------------- tab 0: connect
+T0 = uitab(TG, 'Title', '  0  Connect  ');
+g0 = uigridlayout(T0, [1 2]); g0.ColumnWidth = {300, '1x'}; g0.Padding = [6 6 6 6];
+P0 = ctrlPanel(g0);
+g0r = uigridlayout(g0, [2 1]); g0r.RowHeight = {'0.9x', '1x'}; g0r.Padding = [0 0 0 0];
+A0 = gobjects(2, 1); A0(1) = uiaxes(g0r);
+g0b = uigridlayout(g0r, [1 2]); g0b.ColumnWidth = {'1.25x', '1x'}; g0b.Padding = [0 0 0 0];
+tbSet = uitable(g0b, 'ColumnName', {'Setting', 'Value', 'What it means'}, 'RowName', {}, ...
+    'ColumnWidth', {150, 150, 'auto'}, 'FontSize', 12, 'Data', plutoSettings(struct()));
+A0(2) = uiaxes(g0b);
+lbl(P0, 'Before you start');
+cbAnt = uicheckbox(P0, 'Text', 'The antennas are removed', 'ValueChangedFcn', @(~,~) checklist());
+cbCab = uicheckbox(P0, 'Text', 'SMA cable from TX to RX', 'ValueChangedFcn', @(~,~) checklist());
+cbUsb = uicheckbox(P0, 'Text', 'USB cable in, the LED blinks', 'ValueChangedFcn', @(~,~) checklist());
+lbl(P0, 'Step 1: find the radio');
+gd0 = uigridlayout(P0, [1 2]); gd0.ColumnWidth = {'1x', 26}; gd0.Padding = [0 0 0 0];
+uibutton(gd0, 'Text', 'Find the radio', 'ButtonPushedFcn', @(~,~) findRadio());
+lamp0 = uilamp(gd0, 'Color', [0.7 0.7 0.7]);
+lbl(P0, 'Step 2: test the cable');
+btnCable = uibutton(P0, 'Text', 'Test the cable', 'FontSize', 15, 'FontWeight', 'bold', ...
+    'BackgroundColor', GREEN, 'FontColor', 'w', 'Enable', 'off', 'ButtonPushedFcn', @(~,~) cableTest());
+res0 = uilabel(P0, 'Text', 'Not tested yet', 'FontSize', 15, 'FontWeight', 'bold', 'FontColor', GRAY, ...
+    'HorizontalAlignment', 'center', 'WordWrap', 'on');
+P0.RowHeight{res0.Layout.Row} = 46;
+uibutton(P0, 'Text', 'Save the graph', 'ButtonPushedFcn', @(~,~) saveCable());
+info0 = infoBox(P0, 7);
+titles(A0, {'The setup: one Pluto, a cable from TX to RX', 'Cable test: spectrum of what came back'});
+drawSetup(A0(1));
 
 % ---------------------------------------------------------- tab 1: record
 T1 = uitab(TG, 'Title', '  1  Record  ');
@@ -137,13 +171,14 @@ taBits = uitextarea(g4r, 'Editable', 'off', 'FontName', 'Courier New', 'FontSize
 % -------------------------------------------------------- tab 5: SDR link
 T5 = uitab(TG, 'Title', '  5  SDR link  ');
 [P5, A5] = tabLayout(T5, 3);
-lbl(P5, 'Channel'); ddMode = uidropdown(P5, 'Items', {'Simulation (no radio)', 'ADALM-Pluto: TX -> 30 dB -> RX'}, ...
+lbl(P5, 'Channel'); ddMode = uidropdown(P5, 'Items', {'Simulation (no radio)', 'ADALM-Pluto: TX -> cable -> RX'}, ...
     'ValueChangedFcn', @(~,~) modeChanged());
 gd = uigridlayout(P5, [1 2]); gd.ColumnWidth = {'1x', 26}; gd.Padding = [0 0 0 0];
 uibutton(gd, 'Text', 'Find the radio', 'ButtonPushedFcn', @(~,~) findRadio());
 lamp = uilamp(gd, 'Color', [0.7 0.7 0.7]);
-lbl(P5, 'Carrier [MHz]'); spFc = uispinner(P5, 'Limits', [325 3800], 'Value', 2450, 'Step', 1);
-lbl(P5, 'TX gain [dB] (Pluto)'); spTxG = uispinner(P5, 'Limits', [-89 0], 'Value', -20, 'Step', 5);
+lbl(P5, 'Carrier [MHz]'); spFc = uispinner(P5, 'Limits', [70 6000], 'Value', 2450, 'Step', 1, ...
+    'ValueChangedFcn', @(~,~) set(tbSet, 'Data', plutoSettings(struct('fc', spFc.Value), tbSet.Data)));
+lbl(P5, 'TX gain [dB] (Pluto)'); spTxG = uispinner(P5, 'Limits', [-89 -10], 'Value', -20, 'Step', 5);
 lbl(P5, 'Eb/N0 [dB] (simulation)'); spEbN0 = uispinner(P5, 'Limits', [-5 30], 'Value', 12, 'Step', 1);
 lbl(P5, 'Seconds to send'); spSec = uispinner(P5, 'Limits', [0.2 10], 'Value', 2, 'Step', 0.5);
 uibutton(P5, 'Text', 'Send and receive', 'FontSize', 15, 'FontWeight', 'bold', ...
@@ -153,8 +188,10 @@ info5 = infoBox(P5, 8);
 saveBtn(P5, 5);
 titles(A5, {'Spectrum: sent and received', 'Constellation (received symbols)', 'The window: sent and received samples'});
 
+fontname(fig, FONT); taBits.FontName = 'Courier New'; set([tb tbSet], 'FontName', FONT);
 srcChanged(); modeChanged(); clearAll();
 if selftest, out = runSelftest(); return, end
+if plutotest, out = runPlutoTest(); return, end
 drawnow; autoFind();
 if nargout, out = fig; end
 
@@ -423,12 +460,68 @@ if nargout, out = fig; end
         % At start-up: if a Pluto is plugged in, use it.
         if ~pluto.pkg, say('Simulation mode (no Pluto support package). Start at tab 1.'); return, end
         findRadio();
-        if ~isempty(pluto.id), ddMode.Value = ddMode.Items{2}; modeChanged(); say(['ADALM-Pluto found (' pluto.id '). Start at tab 1.']); end
+        if ~isempty(pluto.id), ddMode.Value = ddMode.Items{2}; modeChanged(); say(['ADALM-Pluto found (' pluto.id '). Tick the checklist and test the cable.']); end
+    end
+
+    function checklist()
+        ready = ~isempty(pluto.id) && cbAnt.Value && cbCab.Value && cbUsb.Value;
+        btnCable.Enable = matlab.lang.OnOffSwitchState(ready);
+    end
+
+    function cableTest()
+        % Send 4000 known random bits (BPSK, 64 kb/s) at TX gain -20 dB and compare.
+        res0.Text = 'Testing ...'; res0.FontColor = GRAY; drawnow;
+        rs = RandStream('mt19937ar', 'Seed', 7); bits = randi(rs, [0 1], 4000, 1);
+        Rb = 64e3; sps = 4; Fs = sps*Rb; h = rrc(ALPHA, SPAN, sps);
+        sym = [zeros(GUARD, 1); 2*bits - 1; zeros(GUARD, 1)];
+        up = zeros(numel(sym)*sps, 1); up(1:sps:end) = sym;
+        w = conv(up, h); w = w/max(abs(w))*0.8;
+        try
+            r = plutoLink(w, Fs, 2*numel(w) + 1000, -20);
+        catch e
+            res0.Text = 'Radio error'; res0.FontColor = RED; info0.Value = {e.message}; say(['Radio error: ' e.message]); return
+        end
+        % find the copy of w in what came back, then compare
+        N = 2^nextpow2(numel(r)); c = abs(ifft(fft(r, N).*conj(fft(w, N))));
+        [~, i0] = max(c(1:numel(r) - numel(w) + 1));
+        seg = r(i0:i0 + numel(w) - 1);
+        [snr, g, dly, e, seg] = alignSnr(w, seg);      % seg is now aligned to w
+        cab.valid = true; cab.dly = dly;
+        y = conv(seg*exp(-1j*angle(g)), h); y = y(numel(h):sps:end); y = y(GUARD + (1:numel(bits)));
+        nerr = sum((real(y) > 0) ~= bits); lvl = 20*log10(rms(r) + eps);
+        % spectrum
+        B0 = (1 + ALPHA)*Rb; ax = A0(2); cla(ax); hold(ax, 'on');
+        [Pt, f] = perDb(w, Fs, 31); Pr = perDb(seg, Fs, 31); Pe = perDb(e, Fs, 31); ref = max(Pr);
+        plot(ax, f/1e3, Pt - max(Pt), 'Color', BLUE); plot(ax, f/1e3, Pr - ref, 'Color', RED);
+        plot(ax, f/1e3, Pe - ref, 'Color', ORANGE, 'LineWidth', 1.3);
+        inb = abs(f) < 0.5*B0; top = 10*log10(mean(10.^(Pr(inb)/10))) - ref; err = 10*log10(mean(10.^(Pe(inb)/10))) - ref; xa0 = 0.4*B0/1e3;
+        annotation_arrow(ax, xa0, top, err, sprintf('SNR %.1f dB', snr));
+        cab.top = top; cab.err = err; cab.snr = snr;
+        B = (1 + ALPHA)*Rb; xline(ax, [-B B]/2e3, '--', 'Color', GREEN);
+        hold(ax, 'off'); grid(ax, 'on'); xlim(ax, [-Fs Fs]/2e3); ylim(ax, [-70 5]);
+        xlabel(ax, 'Frequency offset from the carrier [kHz]'); ylabel(ax, 'dB');
+        legend(ax, {'sent', 'received', 'error'}, 'Location', 'southwest');
+        title(ax, sprintf('Cable test: SNR %.1f dB,  %d bit errors of %d', snr, nerr, numel(bits)));
+        info0.Value = {sprintf('Sent %d known bits, 64 kb/s, TX gain -20 dB', numel(bits)), ...
+            sprintf('Carrier %g MHz', spFc.Value), sprintf('SNR of what came back: %.1f dB', snr), ...
+            sprintf('Bit errors: %d of %d', nerr, numel(bits)), sprintf('Level at the receiver: %.0f dBFS', lvl)};
+        if nerr == 0 && snr > 10
+            pluto.cableOK = true; res0.Text = 'Cable OK - go to tab 1'; res0.FontColor = GREEN;
+            say('Cable OK. The Pluto is ready. Go to tab 1.');
+        elseif snr < 3
+            pluto.cableOK = false; res0.Text = 'No signal through the cable'; res0.FontColor = RED;
+            info0.Value = [info0.Value; {''; 'Almost nothing came back: are the antennas'; 'still on? Connect a cable from TX to RX.'}];
+            say('No signal: check the cable from TX to RX.');
+        else
+            pluto.cableOK = false; res0.Text = 'Weak signal - check the cable'; res0.FontColor = ORANGE;
+            info0.Value = [info0.Value; {''; 'The signal is weak: check that both SMA'; 'connectors are tight.'}];
+            say('Weak signal: check the cable.');
+        end
     end
 
     function findRadio()
         if ~pluto.pkg
-            lamp.Color = RED; say('No Pluto support package: install "Communications Toolbox Support Package for ADALM-PLUTO Radio".');
+            lamp.Color = RED; lamp0.Color = RED; say('No Pluto support package: install "Communications Toolbox Support Package for ADALM-PLUTO Radio".');
             return
         end
         try
@@ -437,10 +530,20 @@ if nargout, out = fig; end
             r = []; say(['findPlutoRadio: ' e.message]);
         end
         if isempty(r)
-            pluto.id = ''; lamp.Color = RED; say('No radio found. Check the USB cable and LED1, or use Simulation.');
+            pluto.id = ''; lamp.Color = RED; lamp0.Color = RED; say('No radio found. Check the USB cable and LED1, or use Simulation.');
+            info0.Value = {'No radio found.', 'Check the USB cable (a data cable, not', 'charge-only) and that the LED blinks.', 'Without a radio, tab 5 runs in simulation.'};
         else
-            pluto.id = r(1).RadioID; lamp.Color = GREEN;
+            pluto.id = r(1).RadioID; pluto.serial = r(1).SerialNum; lamp.Color = GREEN; lamp0.Color = GREEN;
+            try
+                say('Reading the radio ...'); rxi = sdrrx('Pluto', 'RadioID', pluto.id); I = info(rxi); release(rxi);
+            catch
+                I = struct();
+            end
+            I.RadioID = pluto.id; I.SerialNum = r(1).SerialNum; tbSet.Data = plutoSettings(I, tbSet.Data);
             say(sprintf('Found ADALM-Pluto %s (serial %s).', r(1).RadioID, r(1).SerialNum));
+            info0.Value = {sprintf('Radio found: ADALM-Pluto at %s', r(1).RadioID), ['Serial: ' r(1).SerialNum], '', ...
+                'Now tick the checklist and press', 'Test the cable.'};
+            checklist();
         end
     end
 
@@ -448,6 +551,11 @@ if nargout, out = fig; end
         if isempty(xq), uialert(fig, 'First record and quantize (tabs 1 to 4).', 'Nothing to send'); return, end
         usePl = startsWith(ddMode.Value, 'ADALM');
         if usePl && isempty(pluto.id), findRadio(); if isempty(pluto.id), return, end, end
+        if usePl && ~pluto.cableOK
+            msg = 'First pass the cable test in tab 0. The Pluto sends only through the cable.';
+            if strcmp(fig.Visible, 'on'), uialert(fig, msg, 'Test the cable first'); else, disp(msg); end
+            say(msg); return
+        end
         nS = min(numel(xq), round(spSec.Value*fs));
         bits = reshape((dec2bin(kq(1:nS), b) - '0').', [], 1);
         Rb = fs*b; sps = 4; while sps*Rb < 70e3, sps = 2*sps; end          % Pluto needs >= 65 kS/s
@@ -461,10 +569,11 @@ if nargout, out = fig; end
             if usePl, r = plutoLink(wave, Fs, 2*numel(wave) + 4*sps*numel(PRE));
             else, r = simChannel(wave, Fs, sps, spEbN0.Value, numel(sym) - 2*GUARD); end
         catch e
-            uialert(fig, e.message, 'Link failed'); say(['Link failed: ' e.message]); return
+            if strcmp(fig.Visible, 'on'), uialert(fig, e.message, 'Link failed'); else, disp(getReport(e)); end
+            say(['Link failed: ' e.message]); return
         end
         res = receive(r, Fs, sps, h, numel(sym) - 2*GUARD);
-        if ~res.ok, uialert(fig, res.msg, 'No frame found'); say(res.msg); return, end
+        if ~res.ok, if strcmp(fig.Visible, 'on'), uialert(fig, res.msg, 'No frame found'); else, disp(res.msg); end, say(res.msg); return, end
         LK = res; LK.done = true; LK.bits = bits; LK.Fs = Fs; LK.sps = sps; LK.Rb = Rb; LK.wave = wave; LK.rxRaw = r;
         LK.nS = nS; LK.usePl = usePl;
         nb = min(numel(res.bits), numel(bits)); LK.nerr = sum(res.bits(1:nb) ~= bits(1:nb)) + (numel(bits) - nb);
@@ -483,17 +592,18 @@ if nargout, out = fig; end
         r = r.*exp(1j*(2*pi*150*t + 2*pi*rand)) + sqrt(N0/2)*(randn(size(r)) + 1j*randn(size(r)));
     end
 
-    function r = plutoLink(wave, Fs, ncap)
+    function r = plutoLink(wave, Fs, ncap, txg)
+        if nargin < 4, txg = spTxG.Value; end
         id = pluto.id; SPF = 2^16; K = ceil(ncap/SPF);
-        tx = sdrtx('Pluto', 'RadioID', id, 'CenterFrequency', spFc.Value*1e6, 'BasebandSampleRate', Fs, 'Gain', spTxG.Value);
+        tx = sdrtx('Pluto', 'RadioID', id, 'CenterFrequency', spFc.Value*1e6, 'BasebandSampleRate', Fs, 'Gain', txg);
         rx = sdrrx('Pluto', 'RadioID', id, 'CenterFrequency', spFc.Value*1e6, 'BasebandSampleRate', Fs, ...
             'SamplesPerFrame', SPF, 'OutputDataType', 'double', 'GainSource', 'AGC Slow Attack', ...
             'EnableBurstMode', true, 'NumFramesInBurst', K);
         c = onCleanup(@() cellfun(@release, {rx, tx}));                    % always stop the transmitter
-        transmitRepeat(tx, wave); pause(0.5);
+        transmitRepeat(tx, complex(wave)); pause(0.5);                       % Pluto wants I/Q (complex)
         for i = 1:K, rx(); end                                              % let the AGC settle
         r = zeros(K*SPF, 1); lost = false;
-        for i = 1:K, [d, ~, ov] = rx(); r((i-1)*SPF + (1:SPF)) = d; lost = lost || ov; end
+        for i = 1:K, [d, ~, ov] = rx(); r((i-1)*SPF + (1:SPF)) = d; lost = lost || (ov && i > 1); end   % a burst is contiguous
         if lost, say('Warning: samples were lost (overflow). Try again.'); end
     end
 
@@ -534,7 +644,7 @@ if nargout, out = fig; end
     function drawLink()
         for ax = A5.', cla(ax); end
         if ~LK.done
-            info5.Value = {'Press "Send and receive".', '', 'Simulation: choose Eb/N0.', 'Pluto: connect TX -> 30 dB -> RX', 'with the cable FIRST, then send.'};
+            info5.Value = {'Press "Send and receive".', '', 'Simulation: choose Eb/N0.', 'Pluto: connect TX -> RX', 'with the cable FIRST, then send.'};
             return
         end
         [Pt, f] = psdDb(LK.wave, LK.Fs, true); [Pr, fr] = psdDb(LK.rxRaw, LK.Fs, true); Bw = (1 + ALPHA)*LK.Rb;
@@ -628,9 +738,17 @@ if nargout, out = fig; end
         say(sprintf('Saved %d figures in %s', numel(files), lastDir));
     end
 
+    function fn = saveCable()
+        fn = '';
+        if ~cab.valid || isempty(A0(2).Children), say('No cable test yet: press Test the cable first.'); return, end
+        fn = fullfile(lastDir, 'fig0_cable_test.png'); exportgraphics(A0(2), fn, 'Resolution', 200);
+        say(['Saved the cable-test graph: ' fn]);
+    end
+
     function saveAll()
         if isempty(xq), say('Nothing to save yet.'); return, end
         files = {}; for k = 1:5, files = [files saveTab(k)]; end %#ok<AGROW>
+        if cab.valid, fc = saveCable(); if ~isempty(fc), files{end+1} = fc; end, end
         d = tb.Data; tag = sprintf('fs%gk_b%d', fs/1e3, b);
         if ~isempty(d)
             T = cell2table(d, 'VariableNames', {'n', 't_ms', 'x_V', 'xq_V', 'code'});
@@ -680,8 +798,41 @@ if nargout, out = fig; end
         delete(fig);
     end
 
+    function o = runPlutoTest()
+        % The real radio: demo voice, 8 kHz, 8 bits, TX -> cable -> RX, several TX gains.
+        od = fullfile(HERE, 'plutotest'); if ~exist(od, 'dir'), mkdir(od); end
+        lastDir = od; findRadio(); o = struct('id', pluto.id, 'gain', [], 'ber', [], 'ebn0', [], 'df', []);
+        if isempty(pluto.id), delete(fig); return, end
+        ddMode.Value = ddMode.Items{2}; modeChanged();
+        cbAnt.Value = true; cbCab.Value = true; cbUsb.Value = true; checklist();
+        if strcmpi(cmd, 'cablerepeat')    % only the cable test, 5 times
+            o.snr = zeros(1, 5); o.nerr = zeros(1, 5); o.gap = zeros(1, 5); o.dly = zeros(1, 5);
+            for q = 1:5
+                cableTest(); o.snr(q) = cab.snr; o.gap = [o.gap(1:q-1) cab.top - cab.err o.gap(q+1:end)]; o.dly(q) = cab.dly;
+                o.nerr(q) = sscanf(info0.Value{4}, 'Bit errors: %d');
+                shot(0, sprintf('pluto_0_connect_run%d', q)); copyfile(saveCable(), fullfile(lastDir, sprintf('fig0_cable_test_run%d.png', q))); pause(1);
+            end
+            delete(fig); return
+        end
+        cableTest(); shot(0, 'pluto_0_connect');
+        o.cableOK = pluto.cableOK; o.cableInfo = info0.Value;
+        if ~pluto.cableOK, delete(fig); return, end
+        ddSrc.Value = 'Demo voice'; srcChanged(); getSource();
+        ddFs.Value = '8 kHz'; spB.Value = 8; chainFrom(3); spSec.Value = 2;
+        for g = [-20 -40 -60 -70]
+            spTxG.Value = g; LK.done = false; runLink();
+            if isfield(LK, 'done') && LK.done
+                o.gain(end+1) = g; o.ber(end+1) = LK.nerr/numel(LK.bits); o.ebn0(end+1) = LK.ebn0; o.df(end+1) = LK.df;
+                shot(5, sprintf('pluto_gain%d', -g));
+            else
+                o.gain(end+1) = g; o.ber(end+1) = NaN; o.ebn0(end+1) = NaN; o.df(end+1) = NaN; o.msg{numel(o.gain)} = stat.Text;
+            end
+        end
+        delete(fig);
+    end
+
     function fn = shot(k, name)
-        TG.SelectedTab = TG.Children(k); drawnow;
+        TG.SelectedTab = TG.Children(k + 1); drawnow;
         fn = fullfile(lastDir, [name '.png']);
         try, exportapp(fig, fn); catch e, fn = ['exportapp failed: ' e.message]; end
     end
@@ -765,6 +916,58 @@ end
 h = h/sqrt(sum(h.^2));
 end
 
+function [snr, g, d, e, segc] = alignSnr(w, seg)
+% seg: received copy, already aligned to a whole sample. Find the leftover delay d
+% (|d| < 0.6 sample), then the gain g and the error e. segc = seg with the delay undone.
+w = w(:); seg = seg(:); n = numel(w); f = [0:ceil(n/2)-1, -floor(n/2):-1].'/n; W = fft(w);
+dl = @(d) real(ifft(W.*exp(-2j*pi*f*d)));
+cost = @(d) -abs(dl(d)'*seg)^2/(dl(d)'*dl(d));
+ds = -0.6:0.05:0.6; c = arrayfun(cost, ds); [~, k] = min(c);
+d = fminbnd(cost, ds(max(k-1, 1)), ds(min(k+1, numel(ds))), optimset('TolX', 1e-4));
+wd = dl(d); g = (wd'*seg)/(wd'*wd); e = seg - g*wd;
+snr = 10*log10(sum(abs(g*wd).^2)/sum(abs(e).^2));
+segc = ifft(fft(seg).*exp(2j*pi*f*d));
+end
+
+function [P, f] = perDb(x, fs, n)
+% one periodogram of the whole record (no windowing: the power adds up exactly), smoothed over n bins
+x = x(:); N = numel(x); S = fftshift(abs(fft(x)).^2)/N; P = 10*log10(conv(S, ones(n, 1)/n, 'same') + 1e-20);
+f = ((0:N-1).' - floor(N/2))*fs/N;
+end
+
+function Ps = smoothDb(P, n)
+% moving average of the power (not of the dB values), n bins
+Ps = 10*log10(conv(10.^(P/10), ones(n, 1)/n, 'same') + 1e-20);
+end
+
+function annotation_arrow(ax, x, y1, y2, txt)
+% small double arrow between two levels [dB] at frequency x [kHz], with a label
+plot(ax, [x x], [y2 y1], '-', 'Color', [0.2 0.2 0.2], 'LineWidth', 1.2, 'HandleVisibility', 'off');
+plot(ax, x, y1, 'v', 'Color', [0.2 0.2 0.2], 'MarkerFaceColor', [0.2 0.2 0.2], 'MarkerSize', 5, 'HandleVisibility', 'off');
+plot(ax, x, y2, '^', 'Color', [0.2 0.2 0.2], 'MarkerFaceColor', [0.2 0.2 0.2], 'MarkerSize', 5, 'HandleVisibility', 'off');
+text(ax, x + 0.8, (y1 + y2)/2, txt, 'FontName', 'Times New Roman', 'FontSize', 12, 'FontWeight', 'bold', 'Color', [0.2 0.2 0.2], ...
+    'BackgroundColor', 'w', 'Margin', 1);
+end
+
+function o = snrCalcTest()
+% pure calculation, no radio: known w, delays 0..0.5 sample, known noise
+rs = RandStream('mt19937ar', 'Seed', 3); bits = randi(rs, [0 1], 4000, 1); sps = 4;
+h = rrc(0.35, 8, sps); up = zeros((4000 + 128)*sps, 1); up(64*sps + (1:sps:4000*sps)) = 2*bits - 1;
+w = conv(up, h); w = w/max(abs(w))*0.8; n = numel(w); f = [0:ceil(n/2)-1, -floor(n/2):-1].'/n;
+o = []; for snrK = [12 20 30], for d = [0 0.1 0.25 0.4 0.5]
+    wd = real(ifft(fft(w).*exp(-2j*pi*f*d))); sg = 0.7*exp(0.6j)*wd;
+    nz = randn(rs, n, 1) + 1j*randn(rs, n, 1); nz = nz/norm(nz)*norm(sg)/10^(snrK/20);
+    seg = sg + nz; [snr, ~, dh] = alignSnr(w, seg); trueSnr = 10*log10(sum(abs(sg).^2)/sum(abs(nz).^2));
+    o(end+1, :) = [snrK d dh snr snr - trueSnr]; %#ok<AGROW>
+end, end
+% pure 0.5-sample delay, no noise: old method gives ~12 dB, new one a high value
+wd = real(ifft(fft(w).*exp(-2j*pi*f*0.5))); [snr0, ~, dh] = alignSnr(w, wd*(0.5 + 0.2j));
+fprintf('snrK  d_true  d_est  snr_est  err_dB\n'); fprintf('%4d %6.2f %6.3f %7.2f %6.2f\n', o.');
+g = (w'*wd)/(w'*w); old = 10*log10(sum(abs(g*w).^2)/sum(abs(wd - g*w).^2));
+fprintf('noise-free 0.5 sample: new %.1f dB (d=%.3f), old whole-sample method %.1f dB\n', snr0, dh, old);
+o = struct('table', o, 'maxerr', max(abs(o(:, 5))), 'noiseFree05', snr0, 'old05', old);
+end
+
 function [P, f] = psdDb(x, fs, centered)
 % Averaged spectrum in dB (Hann, 50% overlap). centered = two-sided, for complex signals.
 if nargin < 3, centered = false; end
@@ -806,3 +1009,70 @@ end
 
 function s = onoff(v), if v, s = 'ON'; else, s = 'OFF'; end, end
 function v = iff(c, a, b), if c, v = a; else, v = b; end, end
+
+function drawSetup(ax)
+% A drawing of the bench: PC -- USB -- ADALM-Pluto, and a cable TX -> RX.
+cla(ax); hold(ax, 'on'); axis(ax, 'equal'); axis(ax, 'off');
+bx = [0 6.4 6.4 0 0]; by = [0 0 3.2 3.2 0];
+fill(ax, bx, by, [0.16 0.38 0.62], 'EdgeColor', [0.08 0.2 0.35], 'LineWidth', 2);
+text(ax, 3.2, 2.15, 'ADALM-PLUTO', 'Color', 'w', 'FontWeight', 'bold', 'FontSize', 15, 'HorizontalAlignment', 'center');
+text(ax, 3.2, 1.35, 'one radio: a transmitter and a receiver', 'Color', [0.85 0.9 1], 'FontSize', 10, 'HorizontalAlignment', 'center');
+% SMA ports on the right end
+yTX = 2.4; yRX = 0.8;
+for yy = [yTX yRX]
+    fill(ax, [6.4 6.9 6.9 6.4], yy + [-0.22 -0.22 0.22 0.22], [0.85 0.7 0.25], 'EdgeColor', [0.5 0.4 0.1]);
+end
+text(ax, 6.2, yTX, 'TX', 'Color', 'w', 'FontWeight', 'bold', 'FontSize', 14, 'HorizontalAlignment', 'right');
+text(ax, 6.2, yRX, 'RX', 'Color', 'w', 'FontWeight', 'bold', 'FontSize', 14, 'HorizontalAlignment', 'right');
+% the cable from TX back to RX
+cab = [0.1 0.1 0.1]; xa = 9.2;
+plot(ax, [6.9 xa xa 6.9], [yTX yTX yRX yRX], 'Color', cab, 'LineWidth', 4);
+text(ax, xa + 0.4, 1.6, {'TX gain -20 dB', '(never above -10 dB)'}, 'FontSize', 11, 'Color', [0.82 0.2 0.18]);
+text(ax, 7.9, yTX + 0.45, 'SMA cable', 'FontSize', 11, 'Color', cab);
+% no antennas
+ant = @(x0, y0) plot(ax, [x0 x0 x0-0.35 x0 x0+0.35], [y0 y0+1.1 y0+1.5 y0+1.1 y0+1.5], 'Color', [0.45 0.45 0.45], 'LineWidth', 2);
+ant(3.6, 3.45); ant(5.0, 3.45);
+plot(ax, [3.0 5.6], [3.3 5.1], 'Color', [0.82 0.2 0.18], 'LineWidth', 3);
+plot(ax, [3.0 5.6], [5.1 3.3], 'Color', [0.82 0.2 0.18], 'LineWidth', 3);
+text(ax, 5.9, 4.4, 'No antennas: nothing goes on the air', 'Color', [0.82 0.2 0.18], 'FontWeight', 'bold', 'FontSize', 11);
+% USB to the computer on the left end
+plot(ax, [-3.0 0], [1.6 1.6], 'Color', cab, 'LineWidth', 3);
+fill(ax, [-0.25 0 0 -0.25], [1.4 1.4 1.8 1.8], [0.6 0.6 0.6]);
+text(ax, -1.5, 1.9, 'USB', 'FontSize', 11, 'HorizontalAlignment', 'center');
+fill(ax, [-5.6 -3.0 -3.0 -5.6], [1.0 1.0 2.8 2.8], [0.93 0.95 0.98], 'EdgeColor', [0.4 0.4 0.4], 'LineWidth', 1.5);
+fill(ax, [-6.0 -2.6 -3.0 -5.6], [0.6 0.6 1.0 1.0], [0.8 0.8 0.82], 'EdgeColor', [0.4 0.4 0.4]);
+text(ax, -4.3, 1.9, {'PC', 'MATLAB'}, 'FontSize', 11, 'HorizontalAlignment', 'center');
+xlim(ax, [-6.3 13]); ylim(ax, [0 5.4]); hold(ax, 'off');
+end
+
+function D = plutoSettings(I, D)
+% The table of tab 0: what the radio is, and the settings this lab uses.
+if nargin < 2 || isempty(D)
+    D = {
+    'Radio ID',          '-',                 'How MATLAB finds the radio (usb:0 = the first one)'
+    'Serial number',     '-',                 'Each Pluto has its own'
+    'Firmware',          '-',                 'The program inside the Pluto (its own OS); it can be updated'
+    'Hardware',          '-',                 'Which version of the circuit board is inside'
+    'Frequency range',   '325 - 3800 MHz',    'Where the Pluto can tune (AD9363 chip)'
+    'Extended range',    '70 - 6000 MHz',     'After a firmware setting (AD9364 mode): also FM radio, 88 - 108 MHz'
+    'Sample rate range', '65.1 kS/s - 61.44 MS/s', 'Complex (I/Q) samples per second'
+    'ADC / DAC',         '12 bit',            'The radio quantizes too!'
+    'RF bandwidth',      '0.2 - 20 MHz',      'How wide a band it sees at once (we need 86 kHz)'
+    'TX gain range',     '-89.75 - 0 dB',     'Attenuation of the transmitter, 0 dB = max (~7 dBm)'
+    'RX gain',           'AGC Slow Attack',   'The receiver sets its own gain'
+    'Carrier (this lab)', '2450 MHz',         'Center frequency of TX and RX'
+    'TX gain (this lab)', '-20 dB (max -10)',  'About -13 dBm straight into RX through the cable'
+    'Max RX input',      '+2.5 dBm',          'More can harm RX: so TX gain stays at -10 dB or less'
+    'Receiver sensitivity', 'about -110 dBm',  'Weakest signal it decodes, for our 86 kHz (depends on B)'
+    'Attenuator',        'none',              'The Pluto attenuates itself: TX gain -20 dB'
+    'Clock accuracy',    '+/- 25 ppm',        '+/- 60 kHz at 2.45 GHz between two radios; 0 with one'
+    'Samples per frame', '65536',             'One RX read; burst mode = no gaps'
+    'Signal',            'BPSK, RRC a = 0.35', 'Bandwidth B = (1 + a) R'
+    };
+end
+if isfield(I, 'RadioID'), D{1, 2} = I.RadioID; end
+if isfield(I, 'SerialNum'), s = char(I.SerialNum); D{2, 2} = ['...' s(max(1, end-7):end)]; end
+if isfield(I, 'RadioFirmwareVersion'), D{3, 2} = char(string(I.RadioFirmwareVersion)); end
+if isfield(I, 'HardwareVersion'), D{4, 2} = char(string(I.HardwareVersion)); end
+if isfield(I, 'fc'), D{12, 2} = sprintf('%g MHz', I.fc); end
+end

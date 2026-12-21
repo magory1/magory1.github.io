@@ -10,9 +10,9 @@ window.GUIDES = [
     course: "comm-lab",
     num: 7,
     dir: "labs/pcm_sdr",
-    slides: { file: "pcm_sdr_lab7.pdf", cover: "pcm_sdr_lab7_cover.jpg", count: 16,
-      note: "16 שקפים: מההקלטה, דרך הדגימה והקוונטיזציה, ועד השידור בכבל או באוויר.",
-      note_en: "16 slides (Hebrew): from the recording, through sampling and quantization, to sending over a cable or the air." },
+    slides: { file: "pcm_sdr_lab7.pdf", cover: "pcm_sdr_lab7_cover.jpg", count: 29,
+      note: "29 שקפים: dB ו-dBm, חיבור ה-Pluto ובדיקת הכבל, הקלטה, דגימה, קוונטיזציה ושידור, ושקף עם כל הנוסחאות.",
+      note_en: "29 slides (Hebrew): dB and dBm, connecting the Pluto and testing the cable, recording, sampling, quantization and sending, and one slide with all the formulas." },
     title: "מעבדה 7 – מקול לביטים: דגימה, קוונטיזציה ושידור ב-SDR",
     title_en: "Lab 7 – From voice to bits: sampling, quantization and sending with an SDR",
     summary: "מקליטים משפט, מתמקדים בחלון של ⁦5 ms⁩, בוחרים קצב דגימה וכמה ביטים לדגימה, ורואים את הרמות, הקודים ורעש הקוונטיזציה. בסוף שולחים את הביטים ב-BPSK דרך ADALM-Pluto בכבל, ומקשיבים למה שהגיע.",
@@ -33,8 +33,8 @@ window.GUIDES = [
       "Measure the SQNR and compare it with \\(6.02b+1.76\\) dB.",
       "Choose \\(f_s\\) and \\(b\\) for a 64 kb/s channel, send it with an SDR and measure the BER.",
     ],
-    equipment: ["מחשב עם MATLAB (R2023a ומעלה) עם Communications Toolbox וחבילת התמיכה של ADALM-Pluto, מיקרופון ואוזניות חוטיות", "ADALM-Pluto וכבל USB", "כבל SMA ומנחת ⁦30 dB⁩ (בין TX ל-RX)"],
-    equipment_en: ["A computer with MATLAB (R2023a or later) with the Communications Toolbox and the ADALM-Pluto support package, a microphone and wired headphones", "An ADALM-Pluto and a USB cable", "An SMA cable and a 30 dB attenuator (between TX and RX)"],
+    equipment: ["מחשב עם MATLAB (R2023a ומעלה) עם Communications Toolbox וחבילת התמיכה של ADALM-Pluto, מיקרופון ואוזניות חוטיות", "ADALM-Pluto וכבל USB", "כבל SMA (מ-TX ל-RX)"],
+    equipment_en: ["A computer with MATLAB (R2023a or later) with the Communications Toolbox and the ADALM-Pluto support package, a microphone and wired headphones", "An ADALM-Pluto and a USB cable", "An SMA cable (from TX to RX)"],
     prepNote: "הכול ב-GUI אחד: <code dir='ltr'>pcm_sdr_lab.m</code>. כותבים <code dir='ltr'>pcm_sdr_lab</code> ב-MATLAB. בלי Pluto הוא עובד בסימולציה, כך שאפשר להתכונן בבית. לפני המעבדה ענו על שאלות ההכנה ומלאו את עמודת \\(R\\) בטבלה 4.",
     prepNote_en: "Everything is in one GUI: <code>pcm_sdr_lab.m</code>. Type <code>pcm_sdr_lab</code> in MATLAB. Without a Pluto it runs in simulation, so you can prepare at home. Before the lab, answer the preparation questions and fill in the \\(R\\) column of Table 4.",
 
@@ -59,15 +59,15 @@ $$k = \left\lfloor \frac{x + A}{\Delta} \right\rfloor,\qquad x_q = -A + \left(k 
         h: "קצב ביטים, BPSK, ואיך משדרים", h_en: "Bit rate, BPSK, and how we send",
         fig: "bpsk.png",
         body: String.raw`<p>\(R = f_s \cdot b\). הערוץ שלנו הוא ⁦64 kb/s⁩, למשל ⁦8 kHz × 8 bit⁩ או ⁦16 kHz × 4 bit⁩. ב-BPSK עם מסנן RRC רוחב הסרט הוא \(B = (1+\alpha)R\), ועם \(\alpha = 0.35\) זה ⁦86.4 kHz⁩.</p>
-<p><b>כבל או אוויר:</b> בכבל, דרך מנחת של ⁦30 dB⁩, שום דבר לא יוצא לאוויר, ואפשר לעבוד בכל תדר (אנחנו ב-⁦2450 MHz⁩). שידור באוויר מותר רק בתחום ובהספק שהתקנות מתירות לציוד מאושר (למשל ⁦2.4 GHz⁩ בהספק נמוך), ולכן במעבדה משדרים <b>רק בכבל</b>.</p>`,
+<p><b>כבל או אוויר:</b> בכבל ישיר, עם TX gain של ⁦−20 dB⁩, שום דבר לא יוצא לאוויר, ואפשר לעבוד בכל תדר (אנחנו ב-⁦2450 MHz⁩). שידור באוויר מותר רק בתחום ובהספק שהתקנות מתירות לציוד מאושר (למשל ⁦2.4 GHz⁩ בהספק נמוך), ולכן במעבדה משדרים <b>רק בכבל</b>.</p>`,
         body_en: String.raw`<p>\(R = f_s \cdot b\). Our channel is 64 kb/s, for example 8 kHz × 8 bit or 16 kHz × 4 bit. With BPSK and an RRC filter the bandwidth is \(B = (1+\alpha)R\); with \(\alpha = 0.35\) that is 86.4 kHz.</p>
-<p><b>Cable or air:</b> over a cable, through a 30 dB attenuator, nothing goes on the air and any frequency is fine (we use 2450 MHz). Sending over the air is allowed only in the bands and at the power the regulations allow for approved equipment (for example low power at 2.4 GHz), so in the lab we send <b>only over the cable</b>.</p>` },
+<p><b>Cable or air:</b> over a direct cable, with a TX gain of −20 dB, nothing goes on the air and any frequency is fine (we use 2450 MHz). Sending over the air is allowed only in the bands and at the power the regulations allow for approved equipment (for example low power at 2.4 GHz), so in the lab we send <b>only over the cable</b>.</p>` },
     ],
 
     instruments: [
       { h: "ה-GUI", h_en: "The GUI",
-        body: "חמש לשוניות לפי הסדר: Record, Zoom, Sample, Quantize, SDR link. בכל לשונית יש כפתור Save the figures of this step. למעלה: Choose folder for figures ו-Save all report figures, ששומר את כל האיורים, את הטבלה כ-CSV וקובץ סיכום.",
-        body_en: "Five tabs in order: Record, Zoom, Sample, Quantize, SDR link. Every tab has a Save the figures of this step button. At the top: Choose folder for figures and Save all report figures, which saves all figures, the table as CSV and a summary file." },
+        body: "שש לשוניות לפי הסדר: Connect, Record, Zoom, Sample, Quantize, SDR link. בכל לשונית יש כפתור שמירה (בלשונית 0: Save the graph). למעלה: Choose folder for figures ו-Save all report figures, ששומר את כל האיורים, את הטבלה כ-CSV וקובץ סיכום.",
+        body_en: "Six tabs in order: Connect, Record, Zoom, Sample, Quantize, SDR link. Every tab has a save button (in tab 0: Save the graph). At the top: Choose folder for figures and Save all report figures, which saves all figures, the table as CSV and a summary file." },
       { h: "ה-Pluto לא נמצא", h_en: "The Pluto is not found",
         body: "בודקים שהכבל הוא כבל נתונים (לא רק טעינה) ושהנורית מהבהבת. לוחצים Find the radio. אם עדיין לא נמצא: בחלון הפקודות <code dir='ltr'>findPlutoRadio</code>, ואם ריק – מתקינים את חבילת התמיכה של ADALM-Pluto מ-Add-Ons.",
         body_en: "Check that the cable is a data cable (not charge-only) and that the LED blinks. Press Find the radio. If it is still not found: type <code>findPlutoRadio</code> in the Command Window; if it is empty, install the ADALM-Pluto support package from Add-Ons." },
@@ -90,6 +90,17 @@ $$k = \left\lfloor \frac{x + A}{\Delta} \right\rfloor,\qquad x_q = -A + \left(k 
     ],
 
     parts: [
+      {
+        title: "חלק 0 – חיבור ובדיקת הכבל (20 דק׳)", title_en: "Part 0 – Connect and test the cable (20 min)",
+        goal: "מכירים את ה-Pluto, בודקים שהוא מחובר, ומבינים את הספקטרום של האות שחזר.", goal_en: "Get to know the Pluto, check that it is connected, and understand the spectrum of the signal that came back.",
+        steps: [
+          { do: "מסירים את האנטנות, מחברים כבל SMA מ-TX ל-RX וכבל USB למחשב. בלשונית 0 מסמנים את שלושת הסעיפים ולוחצים Find the radio. עוברים על טבלת ההגדרות.", do_en: "Remove the antennas, connect an SMA cable from TX to RX and the USB cable to the computer. In tab 0 tick the three items and press Find the radio. Go over the settings table.",
+            q: ["הסבירו במילים שלכם את השורות: Firmware, RF bandwidth, Receiver sensitivity, Max RX input, RX gain (AGC)."], q_en: ["Explain these rows in your own words: Firmware, RF bandwidth, Receiver sensitivity, Max RX input, RX gain (AGC)."] },
+          { do: "לוחצים Test the cable. ה-GUI שולח 4000 ביטים ידועים ב-TX gain של ⁦−20 dB⁩ ומשווה. עובר = 0 שגיאות. שומרים עם Save the graph. בלי Pluto מדלגים על חלק זה ועובדים בסימולציה.", do_en: "Press Test the cable. The GUI sends 4000 known bits at a TX gain of −20 dB and compares. Pass = 0 errors. Save with Save the graph. Without a Pluto, skip this part and work in simulation.",
+            fig: [0],
+            q: ["למה הספקטרום נראה כמו שולחן, ולמה הוא סביב 0 ולא סביב ⁦2450 MHz⁩?", "מה ה-SNR שלכם, ואיפה קוראים אותו בגרף?"], q_en: ["Why does the spectrum look like a table, and why is it around 0 and not around 2450 MHz?", "What is your SNR, and where do you read it on the graph?"] },
+        ],
+      },
       {
         title: "חלק 1 – הקלטה וזום (20 דק׳)", title_en: "Part 1 – Record and zoom (20 min)",
         goal: "מקליטים משפט ורואים אותו בזמן ובתדר, ואז מתמקדים בחלון של ⁦5 ms⁩.", goal_en: "Record a sentence and see it in time and frequency, then zoom into a 5 ms window.",
@@ -140,10 +151,10 @@ $$k = \left\lfloor \frac{x + A}{\Delta} \right\rfloor,\qquad x_q = -A + \left(k 
           { do: "סימולציה: בלשונית 5 בוחרים Simulation, Eb/N0 = ⁦12 dB⁩, ולוחצים Send and receive. אחר כך ⁦3 dB⁩. מקשיבים עם Listen: what arrived.", do_en: "Simulation: in tab 5 choose Simulation, Eb/N0 = 12 dB, and press Send and receive. Then 3 dB. Listen with Listen: what arrived.",
             set: [["Eb/N0", "12 dB · 3 dB", "12 dB · 3 dB"]],
             fig: [7], table: "link" },
-          { do: "<b>קודם מחברים:</b> כבל SMA מ-TX, דרך המנחת של ⁦30 dB⁩, אל RX. לא משדרים עם אנטנות. בוחרים ADALM-Pluto, ⁦2450 MHz⁩, TX gain = ⁦−20 dB⁩, ושולחים. אחר כך מורידים את ה-TX gain בצעדים של ⁦10 dB⁩ עד שמופיעות שגיאות.", do_en: "<b>Connect first:</b> an SMA cable from TX, through the 30 dB attenuator, to RX. Never send with antennas. Choose ADALM-Pluto, 2450 MHz, TX gain = −20 dB, and send. Then lower the TX gain in 10 dB steps until errors appear.",
-            set: [["Carrier", "2450 MHz", "2450 MHz"], ["TX gain", "−20 dB ← −30 ← −40 …", "−20 dB → −30 → −40 …"]],
+          { do: "<b>קודם עוברים את בדיקת הכבל בחלק 0.</b> לא משדרים עם אנטנות. בוחרים ADALM-Pluto, ⁦2450 MHz⁩, TX gain = ⁦−20 dB⁩, ושולחים. אחר כך מורידים את ה-TX gain בצעדים של ⁦20 dB⁩, עד ⁦−80 dB⁩, ובודקים אם מופיעות שגיאות.", do_en: "<b>First pass the cable test in Part 0.</b> Never send with antennas. Choose ADALM-Pluto, 2450 MHz, TX gain = −20 dB, and send. Then lower the TX gain in 20 dB steps, down to −80 dB, and check whether errors appear.",
+            set: [["Carrier", "2450 MHz", "2450 MHz"], ["TX gain", "−20 dB ← −40 ← −60 ← −80", "−20 dB → −40 → −60 → −80"]],
             fig: [8], table: "link",
-            q: ["מה קורה לקונסטלציה כשהאות נחלש? אילו שגיאות שומעים יותר: ב-MSB של הקוד או ב-LSB? למה?"], q_en: ["What happens to the constellation as the signal gets weaker? Which errors do you hear more: in the MSB of the code or in the LSB? Why?"] },
+            q: ["חשבו את ההספק שנכנס ל-RX בכל TX gain, והשוו לרגישות המקלט. האם זה מתאים למספר השגיאות שמדדתם?", "בסימולציה: מה קורה לקונסטלציה כשהאות נחלש? אילו שגיאות שומעים יותר: ב-MSB של הקוד או ב-LSB? למה?"], q_en: ["Work out the power into RX at each TX gain and compare it with the receiver sensitivity. Does it match the number of errors you measured?", "In simulation: what happens to the constellation as the signal gets weaker? Which errors do you hear more: in the MSB of the code or in the LSB? Why?"] },
         ],
       },
     ],
@@ -151,6 +162,8 @@ $$k = \left\lfloor \frac{x + A}{\Delta} \right\rfloor,\qquad x_q = -A + \left(k 
     figRules: ["כל איור ממוספר ועם כיתוב: מה רואים, ובאיזה \\(f_s\\) ו-\\(b\\).", "ה-GUI שומר את האיורים כ-PNG בתיקייה שבחרתם, ושם הקובץ כולל את \\(f_s\\) ו-\\(b\\) – משתמשים בהם כמו שהם.", "בכל איור רואים ערכים מהמדידה שלכם, לא מהדוגמה."],
     figRules_en: ["Every figure is numbered and has a caption: what it shows, and at which \\(f_s\\) and \\(b\\).", "The GUI saves the figures as PNG in the folder you chose, and the file name includes \\(f_s\\) and \\(b\\) – use them as they are.", "Every figure shows values from your own measurement, not from the example."],
     figures: [
+      { n: 0, part: 0, kind: "graph", t: "בדיקת הכבל: הספקטרום וה-SNR", t_en: "Cable test: the spectrum and the SNR", set: "fig0_cable_test",
+        show: "האות שנשלח, האות שהתקבל והשגיאה.", show_en: "The sent signal, the received signal and the error.", check: "איפה קוראים את ה-SNR.", check_en: "Where the SNR is read." },
       { n: 1, part: 1, kind: "graph", t: "ההקלטה: זמן וספקטרוגרמה", t_en: "The recording: time and spectrogram", set: "fig1a_time, fig1b_spectrogram",
         show: "האות בזמן, והתדרים בכל רגע.", show_en: "The signal in time, and the frequencies at each moment.", check: "עד איזה תדר יש אנרגיה.", check_en: "Up to which frequency there is energy." },
       { n: 2, part: 2, kind: "graph", t: "הדגימות בחלון של ⁦5 ms⁩", t_en: "The samples in the 5 ms window", set: "fig3a_samples",
@@ -1707,7 +1720,7 @@ $$f_{inst}[n] = \frac{f_s}{2\pi}\,\arg\!\big(x[n]\,x^*[n-1]\big)$$
             set: [["Sweep", "1800–1885 MHz · fs 20 MSPS · N 2048 · gain 55 dB", "1800–1885 MHz · fs 20 MSPS · N 2048 · gain 55 dB"]],
             fig: [8], table: true, q: ["כמה ערוצים יש, ומה הרוחב של כל אחד? לאיזה רוחב תקני (5/10/15/⁦20 MHz⁩) הוא מתאים?", "השוו לשאלת הכנה 4. למה הצורה שטוחה והקצוות חדים?"], q_en: ["How many channels are there, and how wide is each? Which standard width (5/10/15/20 MHz) does it match?", "Compare with preparation question 4. Why is the shape flat with sharp edges?"] },
           { do: "בחרו Preset \"Wi-Fi ⁦2.4 GHz⁩ (sweep)\", העבירו את Run mode ל-Repeated sweep ולחצו Run. חכו שה-waterfall יתמלא.", do_en: "Choose the preset \"Wi-Fi 2.4 GHz (sweep)\", set Run mode to Repeated sweep and press Run. Wait for the waterfall to fill.",
-            fig: [9], q: ["באילו ערוצים יש פעילות? מה רוחב ערוץ Wi-Fi?", "מה ההבדל בזמן בין Wi-Fi ל-LTE? (רמז: מי משדר רק כשיש מה לשלוח?)"], q_en: ["Which channels are active? How wide is a Wi-Fi channel?", "What is the difference in time between Wi-Fi and LTE? (Hint: who transmits only when there is something to send?)"] },
+            fig: [0], q: ["באילו ערוצים יש פעילות? מה רוחב ערוץ Wi-Fi?", "מה ההבדל בזמן בין Wi-Fi ל-LTE? (רמז: מי משדר רק כשיש מה לשלוח?)"], q_en: ["Which channels are active? How wide is a Wi-Fi channel?", "What is the difference in time between Wi-Fi and LTE? (Hint: who transmits only when there is something to send?)"] },
           { do: "בחרו Preset \"ADS-B aircraft ⁦1090 MHz⁩\" ו-Lower plot = Time: envelope |x|. לחצו Single capture כמה פעמים עד שרואים פולסים. (אם אין מטוסים בסביבה – נסו ISM ⁦433.92 MHz⁩ ולחצו על שלט של שער/רכב.)", do_en: "Choose the preset \"ADS-B aircraft 1090 MHz\" and Lower plot = Time: envelope |x|. Press Single capture a few times until you see pulses. (If no aircraft are around – try ISM 433.92 MHz and press a gate/car remote.)",
             fig: [10], q: ["מה משך הודעה אחת? מה רוחב הפולס? הגדילו (zoom) על הודעה אחת.", "איך נראה הספקטרום של פולסים קצרים, ולמה יש קו חזק באמצע?"], q_en: ["How long is one message? How wide is a pulse? Zoom in on one message.", "What does the spectrum of short pulses look like, and why is there a strong line in the middle?"] },
           { do: "סכמו: מלאו בדוח טבלה שמשווה אנלוגי לדיגיטלי. בסוף סגרו את הממשק (הרדיו משתחרר) ונתקו.", do_en: "Summarize: fill in a table in the report that compares analog and digital. Then close the GUI (the radio is released) and unplug.",
